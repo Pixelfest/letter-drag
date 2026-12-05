@@ -4,7 +4,7 @@ const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map((elemen
 const saveKey = 'letterronde-v1';
 const puzzleVersion = 2;
 let dictionary;
-let bonusDefinitions;
+let bonusWords;
 let state;
 let selection = [];
 let pointer = null;
@@ -31,6 +31,7 @@ function render() {
   const minX = Math.min(...cells.map(({ x }) => x));
   const minY = Math.min(...cells.map(({ y }) => y));
   ui.board.style.setProperty('--cols', Math.max(...cells.map(({ x }) => x)) - minX + 1);
+  ui.board.style.setProperty('--rows', Math.max(...cells.map(({ y }) => y)) - minY + 1);
   ui.board.replaceChildren(...cells.map(({ x, y, letter }) => {
     const id = `${x},${y}`;
     const cell = document.createElement('span');
@@ -44,16 +45,17 @@ function render() {
     return cell;
   }));
   const complete = state.solved.length === words.length;
-  ui.round.textContent = `Ronde ${state.round}`;
-  ui.progress.textContent = `${state.solved.length} van ${words.length} woorden`;
+  ui.round.textContent = `#${state.round}`;
+  ui.progress.textContent = `${state.solved.length}/${words.length}`;
+  ui.progress.setAttribute('aria-label', `${state.solved.length} van ${words.length} woorden`);
   ui.points.textContent = state.points;
+  ui.hint.setAttribute('aria-label', `Gebruik een hint, ${state.points} hintpunten beschikbaar`);
   ui.hint.disabled = complete || !state.points || cells.every(({ x, y }) => {
     const id = `${x},${y}`;
     return solvedCells.has(id) || state.revealed.includes(id);
   });
-  ui.meanings.disabled = !state.solved.length && !state.bonus.length;
+  ui.hint.hidden = complete;
   ui.wheel.hidden = complete;
-  ui.instruction.hidden = complete;
   ui.next.hidden = !complete;
   ui.status.textContent = complete ? 'Puzzel opgelost! +1 hintpunt' : '';
   for (const { button } of tiles) button.remove();
@@ -116,7 +118,7 @@ function submit() {
     else ui.status.textContent = `${word} is goed!`;
   } else if (state.bonus.includes(word)) {
     ui.status.textContent = `${word} heb je al als bonuswoord gevonden.`;
-  } else if (bonusDefinitions.has(word)) {
+  } else if (bonusWords.has(word)) {
     state.bonus.push(word);
     state.points++;
     save();
@@ -208,21 +210,6 @@ ui.hint.addEventListener('click', () => {
   render();
   ui.status.textContent = `De letter ${letter} is onthuld.`;
 });
-ui.meanings.addEventListener('click', () => {
-  const entries = [...state.solved, ...state.bonus].flatMap((word) => {
-    const term = document.createElement('dt');
-    term.textContent = word;
-    const meanings = dictionary.definitions.get(word) ?? bonusDefinitions.get(word);
-    const definitions = [...(meanings?.size ? meanings : ['Geen betekenis beschikbaar.'])].map((meaning) => {
-      const description = document.createElement('dd');
-      description.textContent = meaning.replace(/'{2,3}/g, '').replace(/[^\s|]+\|(?=\p{L})/gu, '');
-      return description;
-    });
-    return [term, ...definitions];
-  });
-  ui.entries.replaceChildren(...entries);
-  ui.dictionary.showModal();
-});
 ui.next.addEventListener('click', () => openPuzzle(state.round + 1, state.points, state.puzzle.seed));
 
 async function loadWordList(path) {
@@ -237,7 +224,7 @@ try {
     loadWordList('./files/Woordenlijst.txt'),
   ]);
   dictionary = readDictionary(puzzleSource);
-  bonusDefinitions = readDefinitions(bonusSource);
+  bonusWords = new Set(readDefinitions(bonusSource).keys());
   try {
     state = JSON.parse(localStorage.getItem(saveKey));
   } catch {

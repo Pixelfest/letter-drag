@@ -1,0 +1,42 @@
+import { createReadStream } from 'node:fs';
+import { createServer } from 'node:http';
+
+const assets = new Map([
+  ['/', ['index.html', 'text/html']],
+  ['/index.html', ['index.html', 'text/html']],
+  ['/style.css', ['style.css', 'text/css']],
+  ['/game.mjs', ['game.mjs', 'text/javascript']],
+  ['/puzzle.mjs', ['puzzle.mjs', 'text/javascript']],
+  ['/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json']],
+  ['/icons/icon-192.png', ['icons/icon-192.png', 'image/png']],
+  ['/icons/icon-512.png', ['icons/icon-512.png', 'image/png']],
+  ['/files/Speelwoorden.txt', ['files/Speelwoorden.txt', 'text/plain']],
+  ['/files/Woordenlijst.txt', ['files/Woordenlijst.txt', 'text/plain']],
+  ['/Licenties.md', ['Licenties.md', 'text/plain']],
+]);
+const port = Number(process.env.LETTERRONDE_PORT ?? 3000);
+const host = process.env.LETTERRONDE_HOST ?? '127.0.0.1';
+
+createServer((request, response) => {
+  const asset = assets.get(request.url.split('?')[0]);
+  if (!asset || !['GET', 'HEAD'].includes(request.method)) {
+    response.writeHead(asset ? 405 : 404).end();
+    return;
+  }
+  const [file, type] = asset;
+  const stream = createReadStream(new URL(file, import.meta.url));
+  stream.on('error', () => {
+    if (response.headersSent) response.destroy();
+    else response.writeHead(500).end();
+  });
+  stream.on('open', () => {
+    response.writeHead(200, { 'Content-Type': type.startsWith('text/') ? `${type}; charset=utf-8` : type });
+    if (request.method === 'HEAD') {
+      stream.destroy();
+      response.end();
+    } else {
+      stream.pipe(response);
+    }
+  });
+  response.on('close', () => stream.destroy());
+}).listen(port, host, () => console.log(`Letterronde draait op http://${host}:${port}/`));

@@ -1,0 +1,15 @@
+*
+!Dockerfile
+!server.mjs
+!game.mjs
+!puzzle.mjs
+!index.html
+!style.css
+!manifest.webmanifest
+!Licenties.md
+!files/
+files/*
+!files/Speelwoorden.txt
+!files/Woordenlijst.txt
+!icons/
+!icons/*.png

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f3eb">
+    <title>Letterronde</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" type="image/png" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
+    <link rel="stylesheet" href="./style.css">
+    <script type="module" src="./game.mjs"></script>
+  </head>
+  <body>
+    <main>
+      <header class="masthead">
+        <div class="brand"><span class="mark" aria-hidden="true">L</span><h1>Letterronde</h1></div>
+        <span class="round" id="round"></span>
+      </header>
+      <section class="puzzle" aria-labelledby="puzzle-title">
+        <div class="puzzle-header">
+          <h2 id="puzzle-title">Woordpuzzel</h2>
+          <span id="progress"></span>
+        </div>
+        <div class="board-wrap"><div id="board" class="board" role="group" aria-label="Kruiswoordraster"></div></div>
+        <div class="actions">
+          <button type="button" id="meanings" disabled>Betekenissen</button>
+          <button type="button" id="hint" disabled>Hint <span id="points">3</span></button>
+        </div>
+      </section>
+      <section class="play" aria-label="Letters kiezen">
+        <p id="status" role="status">Woordenlijst laden…</p>
+        <div id="wheel" class="wheel" hidden>
+          <svg id="trail" viewBox="0 0 100 100" aria-hidden="true"><polyline /></svg>
+          <button type="button" id="mix" class="mix" aria-label="Schud de letters" title="Schud de letters">⤨</button>
+        </div>
+        <p class="instruction" id="instruction" hidden>Veeg over de letters. Elk nieuw bonuswoord levert 1 hintpunt op.</p>
+        <button type="button" id="submit" class="primary" hidden>Controleer woord</button>
+        <button type="button" id="next" class="primary" hidden>Volgende puzzel</button>
+      </section>
+      <footer><a href="./Licenties.md">Herkomst en licentie woordenlijst</a></footer>
+    </main>
+    <dialog id="dictionary">
+      <div class="dialog-header">
+        <h2>Betekenissen</h2>
+        <form method="dialog"><button type="submit" aria-label="Sluiten">×</button></form>
+      </div>
+      <dl id="entries"></dl>
+    </dialog>
+  </body>
+</html>

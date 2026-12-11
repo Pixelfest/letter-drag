@@ -79,48 +79,58 @@ function fits(grid, word, x, y, axis) {
   return true;
 }
 
-function fitsBoard(grid) {
+function boardSize(grid) {
   const cells = [...grid.values()];
   const xs = cells.map(({ x }) => x);
   const ys = cells.map(({ y }) => y);
-  return Math.max(...xs) - Math.min(...xs) + 1 <= maxSide &&
-    Math.max(...ys) - Math.min(...ys) + 1 <= maxSide;
+  return [Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1];
 }
 
-function layout(seed, candidates, target, random) {
+function layout(seed, candidates, target) {
   const start = putWord(new Map(), seed, 0, 0, 0);
-  let budget = 160;
-  let best = null;
-  function extend(grid, words) {
-    if (words.length >= minWords && (!best || words.length > best.words.length)) {
-      best = { cells: [...grid.values()], words };
-    }
-    if (words.length === target) return true;
-    if (--budget <= 0) return false;
-    for (const word of candidates) {
-      if (words.some((entry) => entry.word === word)) continue;
-      const placements = [];
-      for (const cell of grid.values()) {
-        if (cell.directions === 3) continue;
-        const axis = cell.directions === 1 ? 1 : 0;
-        const [dx, dy] = axes[axis];
-        for (let i = 0; i < word.length; i++) {
-          if (word[i] !== cell.letter) continue;
-          const x = cell.x - i * dx;
-          const y = cell.y - i * dy;
-          if (fits(grid, word, x, y, axis)) placements.push({ x, y, axis });
+  let layouts = [{ grid: start.grid, words: [start.entry], crossings: 0, lengthDifference: 0 }];
+  for (let count = 1; count < target; count++) {
+    const nextLayouts = new Map();
+    for (const { grid, words, crossings, lengthDifference } of layouts) {
+      const lengths = new Map(words.flatMap(({ word, cells }) => cells.map((id) => [id, word.length])));
+      const used = new Set(words.map(({ word }) => word));
+      for (const word of candidates) {
+        if (used.has(word)) continue;
+        const tried = new Set();
+        for (const cell of grid.values()) {
+          if (cell.directions === 3) continue;
+          const axis = cell.directions === 1 ? 1 : 0;
+          const [dx, dy] = axes[axis];
+          for (let i = 0; i < word.length; i++) {
+            if (word[i] !== cell.letter) continue;
+            const x = cell.x - i * dx;
+            const y = cell.y - i * dy;
+            const placement = `${x},${y},${axis}`;
+            if (tried.has(placement)) continue;
+            tried.add(placement);
+            if (!fits(grid, word, x, y, axis)) continue;
+            const next = putWord(grid, word, x, y, axis);
+            const [width, height] = boardSize(next.grid);
+            if (width > maxSide || height > maxSide) continue;
+            const nextWords = [...words, next.entry];
+            const id = nextWords.map((entry) => `${entry.word}:${entry.cells.join('/')}`).sort().join('|');
+            if (nextLayouts.has(id)) continue;
+            const shared = next.entry.cells.filter((id) => grid.has(id));
+            const difference = shared.reduce((sum, id) => sum + Math.abs(word.length - lengths.get(id)), 0);
+            nextLayouts.set(id, {
+              grid: next.grid, words: nextWords, crossings: crossings + shared.length,
+              lengthDifference: lengthDifference + difference, area: width * height,
+            });
+          }
         }
       }
-      for (const { x, y, axis } of shuffle(placements, random)) {
-        const next = putWord(grid, word, x, y, axis);
-        if (!fitsBoard(next.grid)) continue;
-        if (extend(next.grid, [...words, next.entry]) || budget <= 0) return true;
-      }
     }
-    return false;
+    if (!nextLayouts.size) break;
+    layouts = [...nextLayouts.values()].sort((a, b) =>
+      b.crossings - a.crossings || b.lengthDifference - a.lengthDifference || a.area - b.area).slice(0, 8);
   }
-  extend(start.grid, [start.entry]);
-  return best;
+  const { grid, words } = layouts[0];
+  return words.length >= minWords ? { cells: [...grid.values()], words } : null;
 }
 
 export function generatePuzzle(dictionary, round, previousSeed, random = Math.random) {
@@ -132,7 +142,7 @@ export function generatePuzzle(dictionary, round, previousSeed, random = Math.ra
   for (const seed of seeds) {
     const candidates = candidatesFor(seed, dictionary.groups).filter((word) => word !== seed);
     if (candidates.length < minWords - 1) continue;
-    const puzzle = layout(seed, shuffle(candidates, random), Math.min(target, candidates.length + 1), random);
+    const puzzle = layout(seed, shuffle(candidates, random), Math.min(target, candidates.length + 1));
     if (puzzle) return { ...puzzle, seed, rack: shuffle(seed, random) };
   }
   throw new Error('Geen passende puzzel gevonden in de woordenlijst.');

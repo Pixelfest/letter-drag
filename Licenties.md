@@ -1,6 +1,6 @@
 Woordenlijst stamt af van: https://github.com/AriSaadon/NederlandseWoordenboek
 
-`files/Speelwoorden.txt` is de selectie voor Letterronde. De geselecteerde
+`files/Speelwoorden.txt` is de selectie voor Letterfest. De geselecteerde
 woorden en betekenissen komen uit `files/Woordenlijst.txt` en vallen onder
 dezelfde licentie. Het spel gebruikt de originele woordenlijst om bonuswoorden
 goed te keuren en hun betekenissen te tonen.

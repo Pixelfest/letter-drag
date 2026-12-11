@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>Letterfest LF</title>
+  <path fill="#214e3c" d="M0 0h128v128H0z"/>
+  <path fill="#396a54" d="M64 16a48 48 0 1 1 0 96 48 48 0 0 1 0-96Z"/>
+  <g transform="rotate(-13 47 60)">
+    <rect x="28" y="37" width="38" height="48" rx="8" fill="#16382c"/>
+    <rect x="28" y="33" width="38" height="48" rx="8" fill="#fff3d4"/>
+    <path d="M41 47v20h13" fill="none" stroke="#214e3c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="rotate(12 80 71)">
+    <rect x="61" y="48" width="38" height="48" rx="8" fill="#16382c"/>
+    <rect x="61" y="44" width="38" height="48" rx="8" fill="#ffc15d"/>
+    <path d="M74 79V57h14M74 67h11" fill="none" stroke="#214e3c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <path d="M79 26v12m-6-6h12" fill="none" stroke="#f8aa92" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="45" cy="94" r="3" fill="#f8aa92"/>
+</svg>

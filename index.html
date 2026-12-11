@@ -4,10 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f6f3eb">
-    <title>Letterronde</title>
+    <title>Letterfest</title>
     <link rel="manifest" href="./manifest.webmanifest">
-    <link rel="icon" type="image/png" href="./icons/icon-192.png">
+    <link rel="icon" type="image/svg+xml" href="./icons/letterfest.svg">
     <link rel="apple-touch-icon" href="./icons/icon-192.png">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Outfit:wght@600;700;800&display=swap">
     <link rel="stylesheet" href="./style.css">
     <script type="module" src="./game.mjs"></script>
   </head>
@@ -15,7 +16,7 @@
     <main>
       <section class="puzzle" aria-labelledby="puzzle-title">
         <div class="puzzle-header">
-          <h1 id="puzzle-title">Letterronde</h1>
+          <h1 id="puzzle-title"><img src="./icons/letterfest.svg" alt="" width="24" height="24">Letterfest</h1>
           <span id="round"></span>
           <span id="progress"></span>
         </div>
@@ -30,12 +31,27 @@
           <button type="button" id="hint" hidden disabled><span aria-hidden="true">?</span> <span id="points">3</span></button>
           <div id="wheel" class="wheel" hidden>
             <svg id="trail" viewBox="0 0 100 100" aria-hidden="true"><polyline /></svg>
-            <button type="button" id="mix" class="mix" aria-label="Schud de letters" title="Schud de letters">⤨</button>
+            <button type="button" id="mix" class="mix" aria-label="Schud de letters" title="Schud de letters">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h2c5 0 6 12 11 12h5m-3-3 3 3-3 3M3 18h2c1.6 0 2.8-1.2 4-3m5-7c.7-1.2 1.8-2 3-2h4m-3-3 3 3-3 3"/>
+              </svg>
+            </button>
           </div>
           <button type="button" id="next" class="primary" hidden>Volgende puzzel</button>
         </div>
       </section>
     </main>
+    <dialog id="hintDialog" aria-labelledby="hintTitle" aria-describedby="hintDescription">
+      <h2 id="hintTitle">Gebruik een hint</h2>
+      <p id="hintDescription"></p>
+      <div id="reels" class="reels" aria-hidden="true"><span>★</span><span>◆</span><span>●</span></div>
+      <p id="hintResult" role="status"></p>
+      <div class="hint-actions">
+        <button type="button" id="oneLetter" class="primary">Onthul 1 letter</button>
+        <button type="button" id="spin" class="primary">Draai</button>
+        <form method="dialog"><button type="submit" id="closeHint" autofocus>Sluiten</button></form>
+      </div>
+    </dialog>
     <footer><a href="./Licenties.md">Licentie</a></footer>
   </body>
 </html>

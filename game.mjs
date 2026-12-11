@@ -3,6 +3,8 @@ import { generatePuzzle, readDefinitions, readDictionary, shuffle } from './puzz
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map((element) => [element.id, element]));
 const saveKey = 'letterronde-v1';
 const puzzleVersion = 2;
+const maxBonusWords = 2;
+const reelIcons = ['★', '◆', '●', '▲'];
 let dictionary;
 let bonusWords;
 let state;
@@ -20,7 +22,8 @@ function save() {
 }
 
 function openPuzzle(round, points, previousSeed) {
-  state = { round, points, puzzle: generatePuzzle(dictionary, round, previousSeed), solved: [], revealed: [], bonus: [], puzzleVersion };
+  state = { round, points, puzzle: generatePuzzle(dictionary, round, previousSeed), solved: [], revealed: [], bonus: [],
+    spinCycle: state?.spinCycle, puzzleVersion };
   save();
   render();
 }
@@ -101,6 +104,13 @@ function select(index) {
   drawSelection();
 }
 
+function solveWord(word) {
+  state.solved.push(word);
+  const complete = state.solved.length === state.puzzle.words.length;
+  if (complete) state.points++;
+  return complete;
+}
+
 function submit() {
   const word = selectedWord();
   selection = [];
@@ -109,9 +119,7 @@ function submit() {
   if (state.solved.includes(word)) {
     ui.status.textContent = `${word} heb je al gevonden.`;
   } else if (state.puzzle.words.some((entry) => entry.word === word)) {
-    state.solved.push(word);
-    const complete = state.solved.length === state.puzzle.words.length;
-    if (complete) state.points++;
+    const complete = solveWord(word);
     save();
     render();
     if (complete) ui.next.focus();
@@ -119,6 +127,10 @@ function submit() {
   } else if (state.bonus.includes(word)) {
     ui.status.textContent = `${word} heb je al als bonuswoord gevonden.`;
   } else if (bonusWords.has(word)) {
+    if (state.bonus.length >= maxBonusWords) {
+      ui.status.textContent = 'Je hebt de 2 bonuswoorden van deze ronde al gevonden.';
+      return;
+    }
     state.bonus.push(word);
     state.points++;
     save();
@@ -195,20 +207,90 @@ ui.mix.addEventListener('click', () => {
   save();
   render();
 });
-ui.hint.addEventListener('click', () => {
-  if (pointer !== null) return;
+function coveredCells() {
   const visible = new Set(state.revealed);
   for (const entry of state.puzzle.words) {
     if (state.solved.includes(entry.word)) entry.cells.forEach((id) => visible.add(id));
   }
-  const covered = state.puzzle.cells.filter(({ x, y }) => !visible.has(`${x},${y}`));
+  return state.puzzle.cells.filter(({ x, y }) => !visible.has(`${x},${y}`));
+}
+
+function spinWords(covered) {
+  const hidden = new Set(covered.map(({ x, y }) => `${x},${y}`));
+  return state.puzzle.words.filter(({ word, cells }) =>
+    word.length <= 5 && cells.some((id) => hidden.has(id)));
+}
+
+function showReels(icons) {
+  [...ui.reels.children].forEach((reel, index) => {
+    reel.textContent = icons[index];
+  });
+}
+
+function useHint() {
+  state.points--;
+  selection = [];
+  ui.oneLetter.disabled = true;
+  ui.spin.disabled = true;
+}
+
+ui.hint.addEventListener('click', () => {
+  if (pointer !== null || !state.points) return;
+  const covered = coveredCells();
+  if (!covered.length) return;
+  const canSpin = spinWords(covered).length > 0;
+  ui.oneLetter.disabled = false;
+  ui.spin.hidden = ui.reels.hidden = !canSpin;
+  ui.spin.disabled = !canSpin;
+  ui.hintDescription.textContent = canSpin
+    ? 'Voor 1 hintpunt krijg je een letter of draai je voor een woord van maximaal 5 letters. Drie gelijke symbolen winnen. Per drie draaibeurten win je één keer.'
+    : 'Voor 1 hintpunt onthul je een letter.';
+  ui.hintResult.textContent = '';
+  showReels(reelIcons);
+  ui.hintDialog.showModal();
+});
+
+ui.oneLetter.addEventListener('click', () => {
+  const covered = coveredCells();
   if (!covered.length || !state.points) return;
   const { x, y, letter } = shuffle(covered)[0];
+  useHint();
   state.revealed.push(`${x},${y}`);
-  state.points--;
   save();
   render();
+  ui.hintDialog.close();
   ui.status.textContent = `De letter ${letter} is onthuld.`;
+});
+
+ui.spin.addEventListener('click', () => {
+  const words = spinWords(coveredCells());
+  if (!words.length || !state.points) return;
+  useHint();
+  const cycle = state.spinCycle ?? { attempt: 0, winner: Math.floor(Math.random() * 3) };
+  const won = cycle.attempt === cycle.winner;
+  state.spinCycle = ++cycle.attempt === 3 ? null : cycle;
+  const icons = shuffle(reelIcons);
+  const result = won ? [icons[0], icons[0], icons[0]] : icons.slice(0, 3);
+  const word = won ? shuffle(words)[0].word : null;
+  if (word) solveWord(word);
+  save();
+  ui.closeHint.disabled = true;
+  ui.reels.classList.add('spinning');
+  setTimeout(() => {
+    showReels(result);
+    ui.reels.classList.remove('spinning');
+    ui.closeHint.disabled = false;
+    render();
+    ui.closeHint.focus();
+    ui.hintResult.textContent = word ? `${word} is ingevuld!` : 'Geen drie gelijke symbolen. Je krijgt geen letter.';
+  }, 450);
+});
+
+ui.hintDialog.addEventListener('cancel', (event) => {
+  if (ui.closeHint.disabled) event.preventDefault();
+});
+ui.hintDialog.addEventListener('close', () => {
+  if (!ui.next.hidden) ui.next.focus();
 });
 ui.next.addEventListener('click', () => openPuzzle(state.round + 1, state.points, state.puzzle.seed));
 

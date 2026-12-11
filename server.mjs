@@ -8,6 +8,7 @@ const assets = new Map([
   ['/game.mjs', ['game.mjs', 'text/javascript']],
   ['/puzzle.mjs', ['puzzle.mjs', 'text/javascript']],
   ['/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json']],
+  ['/icons/letterfest.svg', ['icons/letterfest.svg', 'image/svg+xml']],
   ['/icons/icon-192.png', ['icons/icon-192.png', 'image/png']],
   ['/icons/icon-512.png', ['icons/icon-512.png', 'image/png']],
   ['/files/Speelwoorden.txt', ['files/Speelwoorden.txt', 'text/plain']],
@@ -39,4 +40,4 @@ createServer((request, response) => {
     }
   });
   response.on('close', () => stream.destroy());
-}).listen(port, host, () => console.log(`Letterronde draait op http://${host}:${port}/`));
+}).listen(port, host, () => console.log(`Letterfest draait op http://${host}:${port}/`));

@@ -28,9 +28,39 @@ function openPuzzle(round, points, previousSeed) {
   render();
 }
 
-function render() {
-  const { cells, words, rack } = state.puzzle;
+function renderBonus() {
+  ui.bonusBar.hidden = false;
+  ui.bonusSlots.replaceChildren(...Array.from({ length: maxBonusWords }, (_, index) => {
+    const word = state.bonus[index];
+    const slot = document.createElement(word ? 'button' : 'span');
+    slot.className = 'bonus-slot';
+    if (word) {
+      slot.type = 'button';
+      slot.textContent = `★ ${word}`;
+      slot.addEventListener('click', () => {
+        const meaning = bonusWords.get(word)?.values().next().value;
+        ui.bonusTitle.textContent = word;
+        ui.bonusDefinition.textContent = meaning?.replace(/'{2,}/g, '') || 'Geen betekenis beschikbaar.';
+        ui.bonusDialog.showModal();
+      });
+    } else {
+      slot.textContent = '☆';
+      slot.setAttribute('aria-label', 'Nog geen bonuswoord');
+    }
+    return slot;
+  }));
+}
+
+function render(justSolved) {
+  const { cells, words, rack, starter, centerpiece } = state.puzzle;
   const solvedCells = new Set(words.filter(({ word }) => state.solved.includes(word)).flatMap((entry) => entry.cells));
+  const starterCells = new Set(words.find(({ word }) => word === starter && !state.solved.includes(word))?.cells);
+  const centerpieceCells = new Set(words.find(({ word }) => word === centerpiece && !state.solved.includes(word))?.cells);
+  const openCells = new Set(words.filter(({ word }) => !state.solved.includes(word)).flatMap((entry) => entry.cells));
+  const pulses = words.find(({ word }) => word === justSolved)?.cells.filter((id) => openCells.has(id)) ?? [];
+  ui.starterGuide.hidden = !starterCells.size;
+  ui.centerpieceGuide.hidden = !centerpiece;
+  ui.boardGuide.hidden = ui.starterGuide.hidden && ui.centerpieceGuide.hidden;
   const minX = Math.min(...cells.map(({ x }) => x));
   const minY = Math.min(...cells.map(({ y }) => y));
   ui.board.style.setProperty('--cols', Math.max(...cells.map(({ x }) => x)) - minX + 1);
@@ -41,10 +71,18 @@ function render() {
     const solved = solvedCells.has(id);
     const hinted = state.revealed.includes(id);
     cell.className = solved ? 'cell solved' : hinted ? 'cell hinted' : 'cell';
+    cell.classList.toggle('starter-cell', starterCells.has(id));
+    cell.classList.toggle('centerpiece-cell', centerpieceCells.has(id));
+    const pulse = pulses.indexOf(id);
+    if (pulse >= 0) {
+      cell.classList.add('crossing-pulse');
+      cell.style.animationDelay = `${pulse * 85}ms`;
+    }
     cell.style.gridColumn = x - minX + 1;
     cell.style.gridRow = y - minY + 1;
     cell.textContent = solved || hinted ? letter : '';
-    cell.setAttribute('aria-label', cell.textContent || 'Bedekt vakje');
+    const markers = [starterCells.has(id) && 'Startwoord', centerpieceCells.has(id) && 'Centraal woord'].filter(Boolean);
+    cell.setAttribute('aria-label', [...markers, cell.textContent || 'Bedekt vakje'].join(', '));
     return cell;
   }));
   const complete = state.solved.length === words.length;
@@ -61,6 +99,7 @@ function render() {
   ui.wheel.hidden = complete;
   ui.next.hidden = !complete;
   ui.status.textContent = complete ? 'Puzzel opgelost! +1 hintpunt' : '';
+  renderBonus();
   for (const { button } of tiles) button.remove();
   tiles = rack.map((letter, index) => {
     const angle = 2 * Math.PI * index / rack.length - Math.PI / 2;
@@ -121,7 +160,7 @@ function submit() {
   } else if (state.puzzle.words.some((entry) => entry.word === word)) {
     const complete = solveWord(word);
     save();
-    render();
+    render(word);
     if (complete) ui.next.focus();
     else ui.status.textContent = `${word} is goed!`;
   } else if (state.bonus.includes(word)) {
@@ -281,6 +320,7 @@ ui.spin.addEventListener('click', () => {
     ui.reels.classList.remove('spinning');
     ui.closeHint.disabled = false;
     render();
+    if (word) ui.hintDialog.addEventListener('close', () => render(word), { once: true });
     ui.closeHint.focus();
     ui.hintResult.textContent = word ? `${word} is ingevuld!` : 'Geen drie gelijke symbolen. Je krijgt geen letter.';
   }, 450);
@@ -306,7 +346,7 @@ try {
     loadWordList('./files/Woordenlijst.txt'),
   ]);
   dictionary = readDictionary(puzzleSource);
-  bonusWords = new Set(readDefinitions(bonusSource).keys());
+  bonusWords = readDefinitions(bonusSource);
   try {
     state = JSON.parse(localStorage.getItem(saveKey));
   } catch {

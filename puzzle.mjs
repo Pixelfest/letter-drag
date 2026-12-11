@@ -2,7 +2,7 @@ const axes = [[1, 0], [0, 1]];
 const rackSizes = [6, 7, 8];
 const minWords = 6;
 const maxWords = 10;
-const maxSide = 16;
+const maxSide = 12;
 const key = (x, y) => `${x},${y}`;
 const signature = (word) => [...word].sort().join('');
 
@@ -86,13 +86,15 @@ function boardSize(grid) {
   return [Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1];
 }
 
-function layout(seed, candidates, target) {
+function layout(seed, candidates, target, special) {
   const start = putWord(new Map(), seed, 0, 0, 0);
-  let layouts = [{ grid: start.grid, words: [start.entry], crossings: 0, lengthDifference: 0 }];
+  let layouts = [{ grid: start.grid, words: [start.entry], crossings: 0, lengthDifference: 0,
+    longerNeighbors: new Map(), starter: null, starterCrossings: 0, seedCrossings: 0 }];
   for (let count = 1; count < target; count++) {
     const nextLayouts = new Map();
-    for (const { grid, words, crossings, lengthDifference } of layouts) {
-      const lengths = new Map(words.flatMap(({ word, cells }) => cells.map((id) => [id, word.length])));
+    for (const layout of layouts) {
+      const { grid, words, crossings, lengthDifference } = layout;
+      const neighbors = new Map(words.flatMap(({ word, cells }) => cells.map((id) => [id, word])));
       const used = new Set(words.map(({ word }) => word));
       for (const word of candidates) {
         if (used.has(word)) continue;
@@ -116,10 +118,29 @@ function layout(seed, candidates, target) {
             const id = nextWords.map((entry) => `${entry.word}:${entry.cells.join('/')}`).sort().join('|');
             if (nextLayouts.has(id)) continue;
             const shared = next.entry.cells.filter((id) => grid.has(id));
-            const difference = shared.reduce((sum, id) => sum + Math.abs(word.length - lengths.get(id)), 0);
+            const longerNeighbors = new Map(layout.longerNeighbors);
+            let difference = 0;
+            let { seedCrossings } = layout;
+            for (const id of shared) {
+              const other = neighbors.get(id);
+              difference += Math.abs(word.length - other.length);
+              if (other === seed && word.length < seed.length) seedCrossings++;
+              const shorter = word.length < other.length ? word : other;
+              if (word.length !== other.length && shorter.length <= 4) {
+                longerNeighbors.set(shorter, (longerNeighbors.get(shorter) ?? 0) + 1);
+              }
+            }
+            let { starter, starterCrossings } = layout;
+            for (const [shortWord, count] of longerNeighbors) {
+              if (count > starterCrossings || (count === starterCrossings && shortWord.length < starter.length)) {
+                starter = shortWord;
+                starterCrossings = count;
+              }
+            }
             nextLayouts.set(id, {
               grid: next.grid, words: nextWords, crossings: crossings + shared.length,
               lengthDifference: lengthDifference + difference, area: width * height,
+              longerNeighbors, starter, starterCrossings, seedCrossings,
             });
           }
         }
@@ -127,10 +148,14 @@ function layout(seed, candidates, target) {
     }
     if (!nextLayouts.size) break;
     layouts = [...nextLayouts.values()].sort((a, b) =>
-      b.crossings - a.crossings || b.lengthDifference - a.lengthDifference || a.area - b.area).slice(0, 8);
+      (special && Math.min(b.seedCrossings, 3) - Math.min(a.seedCrossings, 3)) ||
+      Math.min(b.starterCrossings, 2) - Math.min(a.starterCrossings, 2) ||
+      b.crossings - a.crossings || b.lengthDifference - a.lengthDifference ||
+      (special && b.seedCrossings - a.seedCrossings) || a.area - b.area).slice(0, 8);
   }
-  const { grid, words } = layouts[0];
-  return words.length >= minWords ? { cells: [...grid.values()], words } : null;
+  const { grid, words, starter, starterCrossings, seedCrossings } = layouts[0];
+  if (words.length < minWords) return null;
+  return { cells: [...grid.values()], words, starter, starterCrossings, seedCrossings };
 }
 
 export function generatePuzzle(dictionary, round, previousSeed, random = Math.random) {
@@ -139,11 +164,21 @@ export function generatePuzzle(dictionary, round, previousSeed, random = Math.ra
   const seeds = sizes.flatMap((size) => shuffle(dictionary.seeds.get(size).filter((seed) => seed !== previousSeed), random));
   if (previousSeed?.length <= maxRackSize && dictionary.seeds.get(previousSeed.length)?.includes(previousSeed)) seeds.push(previousSeed);
   const target = minWords + Math.floor(random() * (maxWords - minWords + 1));
+  const special = round % 5 === 0;
+  let fallback;
   for (const seed of seeds) {
     const candidates = candidatesFor(seed, dictionary.groups).filter((word) => word !== seed);
     if (candidates.length < minWords - 1) continue;
-    const puzzle = layout(seed, shuffle(candidates, random), Math.min(target, candidates.length + 1));
-    if (puzzle) return { ...puzzle, seed, rack: shuffle(seed, random) };
+    const result = layout(seed, shuffle(candidates, random), Math.min(target, candidates.length + 1), special);
+    if (!result) continue;
+    const { starterCrossings, seedCrossings, ...puzzle } = result;
+    const centerpiece = special && seedCrossings >= 3 ? seed : null;
+    const roundPuzzle = { ...puzzle, seed, centerpiece };
+    if (starterCrossings >= 2 && (!special || centerpiece)) {
+      return { ...roundPuzzle, rack: shuffle(seed, random) };
+    }
+    fallback ??= roundPuzzle;
   }
+  if (fallback) return { ...fallback, rack: shuffle(fallback.seed, random) };
   throw new Error('Geen passende puzzel gevonden in de woordenlijst.');
 }

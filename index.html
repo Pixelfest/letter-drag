@@ -20,7 +20,15 @@
           <span id="round"></span>
           <span id="progress"></span>
         </div>
+        <p id="boardGuide" class="board-guide" hidden>
+          <span id="starterGuide" hidden>Startwoord</span>
+          <span id="centerpieceGuide" hidden>Speciale ronde · centraal woord</span>
+        </p>
         <div class="board-wrap"><div id="board" class="board" role="group" aria-label="Kruiswoordraster"></div></div>
+        <div id="bonusBar" class="bonus-bar" role="group" aria-label="Bonuswoorden" hidden>
+          <span>Bonuswoorden</span>
+          <div id="bonusSlots"></div>
+        </div>
       </section>
       <section class="play" aria-label="Letters kiezen">
         <div class="feedback">
@@ -51,6 +59,11 @@
         <button type="button" id="spin" class="primary">Draai</button>
         <form method="dialog"><button type="submit" id="closeHint" autofocus>Sluiten</button></form>
       </div>
+    </dialog>
+    <dialog id="bonusDialog" aria-labelledby="bonusTitle">
+      <h2 id="bonusTitle"></h2>
+      <p id="bonusDefinition"></p>
+      <form method="dialog"><button type="submit" class="primary" autofocus>Sluiten</button></form>
     </dialog>
     <footer><a href="./Licenties.md">Licentie</a></footer>
   </body>

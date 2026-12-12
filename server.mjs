@@ -11,8 +11,8 @@ const assets = new Map([
   ['/icons/letterfest.svg', ['icons/letterfest.svg', 'image/svg+xml']],
   ['/icons/icon-192.png', ['icons/icon-192.png', 'image/png']],
   ['/icons/icon-512.png', ['icons/icon-512.png', 'image/png']],
-  ['/files/Speelwoorden.txt', ['files/Speelwoorden.txt', 'text/plain']],
-  ['/files/Woordenlijst.txt', ['files/Woordenlijst.txt', 'text/plain']],
+  ['/files/Niveaus.txt', ['files/Niveaus.txt', 'text/plain']],
+  ['/files/Bonuswoorden.txt', ['files/Bonuswoorden.txt', 'text/plain']],
   ['/Licenties.md', ['Licenties.md', 'text/plain']],
 ]);
 const port = Number(process.env.LETTERRONDE_PORT ?? 3000);

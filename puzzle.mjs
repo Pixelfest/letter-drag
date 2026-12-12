@@ -6,32 +6,29 @@ const maxSide = 12;
 const key = (x, y) => `${x},${y}`;
 const signature = (word) => [...word].sort().join('');
 
-export function readDefinitions(source) {
-  const definitions = new Map();
+export function readWords(source) {
+  const words = new Set();
   for (const line of source.split(/\r?\n/)) {
-    const [head, ...meanings] = line.split('>');
+    const [head] = line.split('>');
     const word = head.trim().normalize('NFC').toLocaleUpperCase('nl');
     if (!/^\p{L}{3,8}$/u.test(word) || [...word].length !== word.length) continue;
-    if (!definitions.has(word)) definitions.set(word, new Set());
-    const entries = definitions.get(word);
-    for (const meaning of meanings) {
-      if (meaning.trim()) entries.add(meaning.trim());
-    }
+    words.add(word);
   }
-  return definitions;
+  return words;
 }
 
-export function readDictionary(source) {
-  const definitions = readDefinitions(source);
+export function readDictionary(source, advancedSource = '') {
+  const words = readWords(source);
+  const advanced = readWords(advancedSource);
   const groups = new Map();
-  for (const word of definitions.keys()) {
+  const seeds = new Map(rackSizes.map((size) => [size, []]));
+  for (const word of words) {
     const sorted = signature(word);
     if (!groups.has(sorted)) groups.set(sorted, []);
     groups.get(sorted).push(word);
+    seeds.get(word.length)?.push(word);
   }
-  const seeds = new Map(rackSizes.map((size) => [size, []]));
-  for (const word of definitions.keys()) seeds.get(word.length)?.push(word);
-  return { definitions, groups, seeds };
+  return { words, groups, seeds, advanced };
 }
 
 export function shuffle(items, random = Math.random) {
@@ -86,10 +83,10 @@ function boardSize(grid) {
   return [Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1];
 }
 
-function layout(seed, candidates, target, special) {
+function layout(seed, candidates, target, special, advanced) {
   const start = putWord(new Map(), seed, 0, 0, 0);
   let layouts = [{ grid: start.grid, words: [start.entry], crossings: 0, lengthDifference: 0,
-    longerNeighbors: new Map(), starter: null, starterCrossings: 0, seedCrossings: 0 }];
+    longerNeighbors: new Map(), starter: null, starterCrossings: 0, seedCrossings: 0, hasAdvanced: advanced.has(seed) }];
   for (let count = 1; count < target; count++) {
     const nextLayouts = new Map();
     for (const layout of layouts) {
@@ -141,6 +138,7 @@ function layout(seed, candidates, target, special) {
               grid: next.grid, words: nextWords, crossings: crossings + shared.length,
               lengthDifference: lengthDifference + difference, area: width * height,
               longerNeighbors, starter, starterCrossings, seedCrossings,
+              hasAdvanced: layout.hasAdvanced || advanced.has(word),
             });
           }
         }
@@ -149,6 +147,7 @@ function layout(seed, candidates, target, special) {
     if (!nextLayouts.size) break;
     layouts = [...nextLayouts.values()].sort((a, b) =>
       (special && Math.min(b.seedCrossings, 3) - Math.min(a.seedCrossings, 3)) ||
+      Number(b.hasAdvanced) - Number(a.hasAdvanced) ||
       Math.min(b.starterCrossings, 2) - Math.min(a.starterCrossings, 2) ||
       b.crossings - a.crossings || b.lengthDifference - a.lengthDifference ||
       (special && b.seedCrossings - a.seedCrossings) || a.area - b.area).slice(0, 8);
@@ -169,12 +168,13 @@ export function generatePuzzle(dictionary, round, previousSeed, random = Math.ra
   for (const seed of seeds) {
     const candidates = candidatesFor(seed, dictionary.groups).filter((word) => word !== seed);
     if (candidates.length < minWords - 1) continue;
-    const result = layout(seed, shuffle(candidates, random), Math.min(target, candidates.length + 1), special);
+    if (dictionary.advanced.size && !dictionary.advanced.has(seed) && !candidates.some((word) => dictionary.advanced.has(word))) continue;
+    const result = layout(seed, shuffle(candidates, random), Math.min(target, candidates.length + 1), special, dictionary.advanced);
     if (!result) continue;
     const { starterCrossings, seedCrossings, ...puzzle } = result;
-    const centerpiece = special && seedCrossings >= 3 ? seed : null;
-    const roundPuzzle = { ...puzzle, seed, centerpiece };
-    if (starterCrossings >= 2 && (!special || centerpiece)) {
+    if ((special && seedCrossings < 3) || (dictionary.advanced.size && !puzzle.words.some(({ word }) => dictionary.advanced.has(word)))) continue;
+    const roundPuzzle = { ...puzzle, seed, centerpiece: special ? seed : null };
+    if (starterCrossings >= 2) {
       return { ...roundPuzzle, rack: shuffle(seed, random) };
     }
     fallback ??= roundPuzzle;

@@ -13,16 +13,40 @@
     <script type="module" src="./game.mjs"></script>
   </head>
   <body>
-    <main>
+    <main id="home" class="home">
+      <section class="home-card" aria-labelledby="homeTitle">
+        <img class="home-logo" src="./icons/letterfest.svg" alt="" width="92" height="92">
+        <h1 id="homeTitle">Letterfest</h1>
+        <div class="wallet home-wallet" aria-label="Saldo">
+          <span class="balance"><i class="hint-icon" aria-hidden="true"></i><span id="homePoints">3</span> hintpunten</span>
+          <span class="balance"><i class="coin-icon" aria-hidden="true"></i><span id="homeCoins">0</span> munten</span>
+        </div>
+        <fieldset class="levels" id="levels" disabled>
+          <legend>Moeilijkheid</legend>
+          <label><input type="radio" name="level" value="easy" checked><span>Makkelijk <small>A1 · A2</small></span></label>
+          <label><input type="radio" name="level" value="medium"><span>Medium <small>A1 · A2 · B1</small></span></label>
+          <label><input type="radio" name="level" value="hard"><span>Moeilijk <small>A1 · A2 · B1 · B2</small></span></label>
+        </fieldset>
+        <button id="start" type="button" class="primary" disabled>Starten</button>
+        <p id="homeStatus" role="status">Woordenlijsten laden…</p>
+        <details>
+          <summary>Hoe verdien je munten?</summary>
+          <p>Het startwoord kruist meerdere langere woorden. Raad het als eerste puzzelwoord en krijg 1 munt. De kruisletters helpen je op weg.</p>
+          <p>Elke voltooide ronde levert 1 munt op. Elke vijfde ronde heeft een centraal woord met extra kruisingen en levert bij voltooiing 5 extra munten op.</p>
+        </details>
+      </section>
+      <footer><a href="./Licenties.md">Licentie</a></footer>
+    </main>
+    <main id="game" hidden>
       <section class="puzzle" aria-labelledby="puzzle-title">
         <div class="puzzle-header">
-          <h1 id="puzzle-title"><img src="./icons/letterfest.svg" alt="" width="24" height="24">Letterfest</h1>
+          <h1 id="puzzle-title"><button id="backHome" type="button" aria-label="Naar het startscherm">‹</button>Letterfest</h1>
           <span id="round"></span>
           <span id="progress"></span>
         </div>
         <p id="boardGuide" class="board-guide" hidden>
-          <span id="starterGuide" hidden>Startwoord</span>
-          <span id="centerpieceGuide" hidden>Speciale ronde · centraal woord</span>
+          <span id="starterGuide" hidden>Startwoord · +1 munt als eerste</span>
+          <span id="centerpieceGuide" hidden>Speciale ronde · +5 extra munten</span>
         </p>
         <div class="board-wrap"><div id="board" class="board" role="group" aria-label="Kruiswoordraster"></div></div>
         <div id="bonusBar" class="bonus-bar" role="group" aria-label="Bonuswoorden" hidden>
@@ -31,12 +55,15 @@
         </div>
       </section>
       <section class="play" aria-label="Letters kiezen">
+        <div class="wallet game-wallet" aria-label="Saldo">
+          <button type="button" id="hint" class="balance" disabled><i class="hint-icon" aria-hidden="true"></i><span id="points">3</span> hintpunten</button>
+          <span class="balance"><i class="coin-icon" aria-hidden="true"></i><span id="coins">0</span> munten</span>
+        </div>
         <div class="feedback">
           <p id="status" role="status">Woordenlijst laden…</p>
           <button type="button" id="submit" class="primary" hidden>Controleer</button>
         </div>
         <div class="wheel-area">
-          <button type="button" id="hint" hidden disabled><span aria-hidden="true">?</span> <span id="points">3</span></button>
           <div id="wheel" class="wheel" hidden>
             <svg id="trail" viewBox="0 0 100 100" aria-hidden="true"><polyline /></svg>
             <button type="button" id="mix" class="mix" aria-label="Schud de letters" title="Schud de letters">
@@ -51,20 +78,16 @@
     </main>
     <dialog id="hintDialog" aria-labelledby="hintTitle" aria-describedby="hintDescription">
       <h2 id="hintTitle">Gebruik een hint</h2>
-      <p id="hintDescription"></p>
-      <div id="reels" class="reels" aria-hidden="true"><span>★</span><span>◆</span><span>●</span></div>
+      <form method="dialog"><button type="submit" id="closeHint" aria-label="Sluiten" autofocus>×</button></form>
+      <p id="hintDescription">Draai je de schijf voor een heel woord, of neem je genoegen met 1 letter?</p>
+      <div class="disc-wrap" aria-hidden="true">
+        <div id="hintDisc" class="hint-disc"><span>✓</span><span>×</span></div>
+      </div>
       <p id="hintResult" role="status"></p>
       <div class="hint-actions">
-        <button type="button" id="oneLetter" class="primary">Onthul 1 letter</button>
+        <button type="button" id="oneLetter" class="primary">1 Letter</button>
         <button type="button" id="spin" class="primary">Draai</button>
-        <form method="dialog"><button type="submit" id="closeHint" autofocus>Sluiten</button></form>
       </div>
     </dialog>
-    <dialog id="bonusDialog" aria-labelledby="bonusTitle">
-      <h2 id="bonusTitle"></h2>
-      <p id="bonusDefinition"></p>
-      <form method="dialog"><button type="submit" class="primary" autofocus>Sluiten</button></form>
-    </dialog>
-    <footer><a href="./Licenties.md">Licentie</a></footer>
   </body>
 </html>

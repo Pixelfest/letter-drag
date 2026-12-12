@@ -5,7 +5,7 @@ ENV LETTERRONDE_HOST=0.0.0.0 \
     LETTERRONDE_PORT=8101
 
 COPY server.mjs game.mjs puzzle.mjs index.html style.css manifest.webmanifest Licenties.md ./
-COPY files/Speelwoorden.txt files/Woordenlijst.txt ./files/
+COPY files/Niveaus.txt files/Bonuswoorden.txt ./files/
 COPY icons/ ./icons/
 
 USER node

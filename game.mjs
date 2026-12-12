@@ -1,11 +1,12 @@
-import { generatePuzzle, readDefinitions, readDictionary, shuffle } from './puzzle.mjs';
+import { generatePuzzle, readWords, readDictionary, shuffle } from './puzzle.mjs';
 
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map((element) => [element.id, element]));
 const saveKey = 'letterronde-v1';
-const puzzleVersion = 2;
-const maxBonusWords = 2;
-const reelIcons = ['★', '◆', '●', '▲'];
-let dictionary;
+const maxBonusWords = 3;
+const levels = ['easy', 'medium', 'hard'];
+const dictionaries = new Map();
+let profile;
+let audio;
 let bonusWords;
 let state;
 let selection = [];
@@ -15,38 +16,52 @@ let tiles = [];
 
 function save() {
   try {
-    localStorage.setItem(saveKey, JSON.stringify(state));
+    localStorage.setItem(saveKey, JSON.stringify(profile));
   } catch {
     // The game remains playable when browser storage is unavailable.
   }
 }
 
-function openPuzzle(round, points, previousSeed) {
-  state = { round, points, puzzle: generatePuzzle(dictionary, round, previousSeed), solved: [], revealed: [], bonus: [],
-    spinCycle: state?.spinCycle, puzzleVersion };
+function openPuzzle(round, previousSeed) {
+  const puzzle = generatePuzzle(dictionaries.get(profile.level), round, previousSeed);
+  state = { round, puzzle, solved: [], revealed: [], bonus: [] };
+  profile.games[profile.level] = state;
   save();
   render();
+}
+
+function playSound(notes, volume = 0.045, duration = 0.14) {
+  try {
+    const Audio = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+    if (!Audio) return;
+    audio ??= new Audio();
+    if (audio.state === 'suspended') void audio.resume().catch(() => {});
+    notes.forEach((frequency, index) => {
+      const start = audio.currentTime + 0.075 * index;
+      const tone = audio.createOscillator();
+      const gain = audio.createGain();
+      tone.type = 'sine';
+      tone.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(volume, start + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+      tone.connect(gain).connect(audio.destination);
+      tone.start(start);
+      tone.stop(start + duration);
+    });
+  } catch {
+    // Sound is optional on devices without working audio output.
+  }
 }
 
 function renderBonus() {
   ui.bonusBar.hidden = false;
   ui.bonusSlots.replaceChildren(...Array.from({ length: maxBonusWords }, (_, index) => {
     const word = state.bonus[index];
-    const slot = document.createElement(word ? 'button' : 'span');
-    slot.className = 'bonus-slot';
-    if (word) {
-      slot.type = 'button';
-      slot.textContent = `★ ${word}`;
-      slot.addEventListener('click', () => {
-        const meaning = bonusWords.get(word)?.values().next().value;
-        ui.bonusTitle.textContent = word;
-        ui.bonusDefinition.textContent = meaning?.replace(/'{2,}/g, '') || 'Geen betekenis beschikbaar.';
-        ui.bonusDialog.showModal();
-      });
-    } else {
-      slot.textContent = '☆';
-      slot.setAttribute('aria-label', 'Nog geen bonuswoord');
-    }
+    const slot = document.createElement('span');
+    slot.className = word ? 'bonus-slot filled' : 'bonus-slot';
+    slot.textContent = word ? '★ ' + word : '☆';
+    if (!word) slot.setAttribute('aria-label', 'Nog geen bonuswoord');
     return slot;
   }));
 }
@@ -54,7 +69,7 @@ function renderBonus() {
 function render(justSolved) {
   const { cells, words, rack, starter, centerpiece } = state.puzzle;
   const solvedCells = new Set(words.filter(({ word }) => state.solved.includes(word)).flatMap((entry) => entry.cells));
-  const starterCells = new Set(words.find(({ word }) => word === starter && !state.solved.includes(word))?.cells);
+  const starterCells = new Set(words.find(({ word }) => word === starter && !state.solved.length)?.cells);
   const centerpieceCells = new Set(words.find(({ word }) => word === centerpiece && !state.solved.includes(word))?.cells);
   const openCells = new Set(words.filter(({ word }) => !state.solved.includes(word)).flatMap((entry) => entry.cells));
   const pulses = words.find(({ word }) => word === justSolved)?.cells.filter((id) => openCells.has(id)) ?? [];
@@ -89,16 +104,20 @@ function render(justSolved) {
   ui.round.textContent = `#${state.round}`;
   ui.progress.textContent = `${state.solved.length}/${words.length}`;
   ui.progress.setAttribute('aria-label', `${state.solved.length} van ${words.length} woorden`);
-  ui.points.textContent = state.points;
-  ui.hint.setAttribute('aria-label', `Gebruik een hint, ${state.points} hintpunten beschikbaar`);
-  ui.hint.disabled = complete || !state.points || cells.every(({ x, y }) => {
+  ui.points.textContent = profile.points;
+  ui.coins.textContent = profile.coins;
+  ui.hint.setAttribute('aria-label', `Gebruik een hint, ${profile.points} hintpunten beschikbaar`);
+  ui.hint.disabled = complete || !profile.points || cells.every(({ x, y }) => {
     const id = `${x},${y}`;
     return solvedCells.has(id) || state.revealed.includes(id);
   });
-  ui.hint.hidden = complete;
   ui.wheel.hidden = complete;
   ui.next.hidden = !complete;
-  ui.status.textContent = complete ? 'Puzzel opgelost! +1 hintpunt' : '';
+  ui.status.textContent = complete ? 'Puzzel opgelost!' : '';
+  if (complete && state.earnedCoins) {
+    const unit = state.earnedCoins === 1 ? 'munt' : 'munten';
+    ui.status.textContent += ` +${state.earnedCoins} ${unit} · +1 hintpunt`;
+  }
   renderBonus();
   for (const { button } of tiles) button.remove();
   tiles = rack.map((letter, index) => {
@@ -138,45 +157,56 @@ function drawSelection(end) {
 
 function select(index) {
   if (index === selection.at(-2)) selection.pop();
-  else if (!selection.includes(index)) selection.push(index);
+  else if (!selection.includes(index)) {
+    selection.push(index);
+    playSound([230 + selection.length * 38], 0.027, 0.08);
+  }
   ui.status.textContent = selectedWord();
   drawSelection();
 }
 
-function solveWord(word) {
+function solveWord(word, guessed = false) {
+  const starterBonus = guessed && state.solved.length === 0 && word === state.puzzle.starter;
+  if (starterBonus) profile.coins++;
   state.solved.push(word);
   const complete = state.solved.length === state.puzzle.words.length;
-  if (complete) state.points++;
-  return complete;
+  if (complete) {
+    state.earnedCoins = state.round % 5 === 0 ? 6 : 1;
+    profile.points++;
+    profile.coins += state.earnedCoins;
+  }
+  return { complete, starterBonus };
 }
 
 function submit() {
   const word = selectedWord();
   selection = [];
   drawSelection();
-  if (!word) return;
+  if (!word || state.solved.length === state.puzzle.words.length) return;
   if (state.solved.includes(word)) {
-    ui.status.textContent = `${word} heb je al gevonden.`;
+    ui.status.textContent = word + ' heb je al gevonden.';
   } else if (state.puzzle.words.some((entry) => entry.word === word)) {
-    const complete = solveWord(word);
+    const { complete, starterBonus } = solveWord(word, true);
     save();
     render(word);
+    playSound(complete ? [392, 494, 587, 784] : starterBonus ? [392, 523, 659] : [392, 523]);
     if (complete) ui.next.focus();
-    else ui.status.textContent = `${word} is goed!`;
+    else ui.status.textContent = starterBonus ? 'Startwoord gevonden! +1 munt' : word + ' is goed!';
+  } else if (state.bonus.length >= maxBonusWords) {
+    ui.status.textContent = 'Staat niet in de puzzel, sorry.';
+    playSound([230], 0.025);
   } else if (state.bonus.includes(word)) {
-    ui.status.textContent = `${word} heb je al als bonuswoord gevonden.`;
-  } else if (bonusWords.has(word)) {
-    if (state.bonus.length >= maxBonusWords) {
-      ui.status.textContent = 'Je hebt de 2 bonuswoorden van deze ronde al gevonden.';
-      return;
-    }
+    ui.status.textContent = word + ' heb je al als bonuswoord gevonden.';
+  } else if (bonusWords.has(word) || dictionaries.get(profile.level).words.has(word)) {
     state.bonus.push(word);
-    state.points++;
+    profile.points++;
     save();
     render();
-    ui.status.textContent = `Bonuswoord: ${word}! +1 hintpunt`;
+    playSound([440, 554, 660]);
+    ui.status.textContent = 'Bonuswoord: ' + word + '! +1 hintpunt';
   } else {
-    ui.status.textContent = word.length < 3 ? 'Kies minstens 3 letters.' : `${word} staat niet in de woordenlijst.`;
+    ui.status.textContent = word.length < 3 ? 'Kies minstens 3 letters.' : word + ' staat niet in de woordenlijst.';
+    playSound([230], 0.025);
   }
 }
 
@@ -255,75 +285,68 @@ function coveredCells() {
 }
 
 function spinWords(covered) {
-  const hidden = new Set(covered.map(({ x, y }) => `${x},${y}`));
-  return state.puzzle.words.filter(({ word, cells }) =>
-    word.length <= 5 && cells.some((id) => hidden.has(id)));
-}
-
-function showReels(icons) {
-  [...ui.reels.children].forEach((reel, index) => {
-    reel.textContent = icons[index];
-  });
+  const hidden = new Set(covered.map(({ x, y }) => x + ',' + y));
+  return state.puzzle.words.filter(({ cells }) => cells.some((id) => hidden.has(id)));
 }
 
 function useHint() {
-  state.points--;
+  profile.points--;
   selection = [];
   ui.oneLetter.disabled = true;
   ui.spin.disabled = true;
 }
 
 ui.hint.addEventListener('click', () => {
-  if (pointer !== null || !state.points) return;
-  const covered = coveredCells();
-  if (!covered.length) return;
-  const canSpin = spinWords(covered).length > 0;
+  if (pointer !== null || !profile.points || !coveredCells().length) return;
   ui.oneLetter.disabled = false;
-  ui.spin.hidden = ui.reels.hidden = !canSpin;
-  ui.spin.disabled = !canSpin;
-  ui.hintDescription.textContent = canSpin
-    ? 'Voor 1 hintpunt krijg je een letter of draai je voor een woord van maximaal 5 letters. Drie gelijke symbolen winnen. Per drie draaibeurten win je één keer.'
-    : 'Voor 1 hintpunt onthul je een letter.';
+  ui.spin.disabled = false;
   ui.hintResult.textContent = '';
-  showReels(reelIcons);
+  ui.hintDisc.style.removeProperty('transform');
   ui.hintDialog.showModal();
 });
 
 ui.oneLetter.addEventListener('click', () => {
   const covered = coveredCells();
-  if (!covered.length || !state.points) return;
+  if (!covered.length || !profile.points) return;
   const { x, y, letter } = shuffle(covered)[0];
   useHint();
   state.revealed.push(`${x},${y}`);
   save();
   render();
   ui.hintDialog.close();
+  playSound([440, 588]);
   ui.status.textContent = `De letter ${letter} is onthuld.`;
 });
 
 ui.spin.addEventListener('click', () => {
   const words = spinWords(coveredCells());
-  if (!words.length || !state.points) return;
+  if (!words.length || !profile.points) return;
   useHint();
-  const cycle = state.spinCycle ?? { attempt: 0, winner: Math.floor(Math.random() * 3) };
+  const cycle = profile.spinCycle ?? { attempt: 0, winner: Math.floor(Math.random() * 3) };
   const won = cycle.attempt === cycle.winner;
-  state.spinCycle = ++cycle.attempt === 3 ? null : cycle;
-  const icons = shuffle(reelIcons);
-  const result = won ? [icons[0], icons[0], icons[0]] : icons.slice(0, 3);
+  profile.spinCycle = ++cycle.attempt === 3 ? null : cycle;
   const word = won ? shuffle(words)[0].word : null;
   if (word) solveWord(word);
   save();
   ui.closeHint.disabled = true;
-  ui.reels.classList.add('spinning');
-  setTimeout(() => {
-    showReels(result);
-    ui.reels.classList.remove('spinning');
+
+  // The green sector spans 120° around the top of the disc.
+  const offset = won ? -48 + Math.random() * 96 : 72 + Math.random() * 216;
+  const transform = 'rotate(' + (1440 + offset) + 'deg)';
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  playSound([262, 294, 330, 392], 0.03);
+  const animation = ui.hintDisc.animate(
+    [{ transform: 'rotate(0deg)' }, { transform }],
+    { duration: reducedMotion ? 0 : 1550, easing: 'cubic-bezier(.14, .7, .2, 1)' },
+  );
+  animation.onfinish = () => {
+    ui.hintDisc.style.transform = transform;
     ui.closeHint.disabled = false;
-    render();
-    if (word) ui.hintDialog.addEventListener('close', () => render(word), { once: true });
+    render(word);
     ui.closeHint.focus();
-    ui.hintResult.textContent = word ? `${word} is ingevuld!` : 'Geen drie gelijke symbolen. Je krijgt geen letter.';
-  }, 450);
+    ui.hintResult.textContent = word ? word + ' is ingevuld!' : 'Rood. Deze keer krijg je geen woord.';
+    playSound(word ? [392, 523, 659] : [294, 220], 0.035);
+  };
 });
 
 ui.hintDialog.addEventListener('cancel', (event) => {
@@ -332,7 +355,52 @@ ui.hintDialog.addEventListener('cancel', (event) => {
 ui.hintDialog.addEventListener('close', () => {
   if (!ui.next.hidden) ui.next.focus();
 });
-ui.next.addEventListener('click', () => openPuzzle(state.round + 1, state.points, state.puzzle.seed));
+ui.next.addEventListener('click', () => {
+  try {
+    openPuzzle(state.round + 1, state.puzzle.seed);
+    ui.backHome.focus();
+  } catch (error) {
+    console.error(error);
+    ui.status.textContent = 'De volgende puzzel kon niet worden gemaakt. Probeer opnieuw.';
+  }
+});
+
+function renderHome() {
+  ui.homePoints.textContent = profile.points;
+  ui.homeCoins.textContent = profile.coins;
+  ui.levels.querySelector('[value="' + profile.level + '"]').checked = true;
+  ui.start.textContent = profile.games[profile.level] ? 'Verdergaan' : 'Starten';
+}
+
+ui.levels.addEventListener('change', (event) => {
+  profile.level = event.target.value;
+  save();
+  renderHome();
+});
+
+ui.backHome.addEventListener('click', () => {
+  selection = [];
+  ui.game.hidden = true;
+  ui.home.hidden = false;
+  renderHome();
+  ui.start.focus();
+});
+
+ui.start.addEventListener('click', () => {
+  try {
+    state = profile.games[profile.level];
+    if (state) render();
+    else openPuzzle(1);
+    ui.homeStatus.textContent = '';
+    ui.home.hidden = true;
+    ui.game.hidden = false;
+    ui.backHome.focus();
+    playSound([330, 440], 0.032);
+  } catch (error) {
+    console.error(error);
+    ui.homeStatus.textContent = 'De puzzel kon niet worden gemaakt. Probeer opnieuw.';
+  }
+});
 
 async function loadWordList(path) {
   const response = await fetch(path);
@@ -341,25 +409,35 @@ async function loadWordList(path) {
 }
 
 try {
-  const [puzzleSource, bonusSource] = await Promise.all([
-    loadWordList('./files/Speelwoorden.txt'),
-    loadWordList('./files/Woordenlijst.txt'),
-  ]);
-  dictionary = readDictionary(puzzleSource);
-  bonusWords = readDefinitions(bonusSource);
+  let saved;
   try {
-    state = JSON.parse(localStorage.getItem(saveKey));
+    saved = JSON.parse(localStorage.getItem(saveKey));
   } catch {
-    state = null;
+    // Missing or unreadable saves start a new game.
   }
-  if (state?.puzzleVersion === puzzleVersion && state.puzzle.words.every(({ word }) => dictionary.definitions.has(word))) {
-    render();
-  } else {
-    const round = state?.round ?? 1;
-    const complete = state?.puzzle && state.solved.length === state.puzzle.words.length;
-    openPuzzle(complete ? round + 1 : round, state?.points ?? 3, state?.puzzle?.seed);
-  }
+  profile = {
+    points: saved?.points ?? 3,
+    coins: saved?.coins ?? 0,
+    level: levels.includes(saved?.level) ? saved.level : 'easy',
+    games: saved?.games ?? (saved?.puzzle ? { easy: saved } : {}),
+    spinCycle: saved?.spinCycle,
+  };
+  renderHome();
+  const [source, bonusSource] = await Promise.all([
+    loadWordList('./files/Niveaus.txt'),
+    loadWordList('./files/Bonuswoorden.txt'),
+  ]);
+  const sections = source.split(/^\[(?:A1|A2|B1|B2)\]\s*$/m).slice(1).map((part) => part.trim().split(/\s+/).join('\n'));
+  if (sections.length !== 4 || sections.some((section) => !section)) throw new Error('Ongeldige niveaulijst');
+  levels.forEach((level, index) => {
+    const end = index + 2;
+    dictionaries.set(level, readDictionary(sections.slice(0, end).join('\n'), index ? sections[end - 1] : ''));
+  });
+  bonusWords = readWords(bonusSource);
+  ui.levels.disabled = false;
+  ui.start.disabled = false;
+  ui.homeStatus.textContent = '';
 } catch (error) {
   console.error(error);
-  ui.status.textContent = 'De puzzel kon niet worden geladen. Vernieuw de pagina om opnieuw te proberen.';
+  ui.homeStatus.textContent = 'De woordenlijsten konden niet worden geladen. Vernieuw de pagina om opnieuw te proberen.';
 }

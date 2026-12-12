@@ -194,7 +194,7 @@ function submit() {
     if (complete) ui.next.focus();
     else ui.status.textContent = starterBonus ? 'Startwoord gevonden! +1 munt' : word + ' is goed!';
   } else if (state.bonus.length >= maxBonusWords) {
-    ui.status.textContent = 'Staat niet in de puzzel, sorry.';
+    ui.status.textContent = `${word} staat niet in de puzzel.`;
     playSound([230], 0.025);
   } else if (state.bonus.includes(word)) {
     ui.status.textContent = word + ' heb je al als bonuswoord gevonden.';

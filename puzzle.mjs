@@ -6,10 +6,15 @@ const maxSide = 12;
 const key = (x, y) => `${x},${y}`;
 const signature = (word) => [...word].sort().join('');
 
+export function hasAccent(word) {
+  return /\p{M}/u.test(word.normalize('NFD'));
+}
+
 export function readWords(source) {
   const words = new Set();
   for (const line of source.split(/\r?\n/)) {
     const [head] = line.split('>');
+    if (hasAccent(head)) continue;
     const word = head.trim().normalize('NFC').toLocaleUpperCase('nl');
     if (!/^\p{L}{3,8}$/u.test(word) || [...word].length !== word.length) continue;
     words.add(word);

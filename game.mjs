@@ -1,4 +1,4 @@
-import { generatePuzzle, readWords, readDictionary, shuffle } from './puzzle.mjs';
+import { generatePuzzle, hasAccent, readWords, readDictionary, shuffle } from './puzzle.mjs';
 
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map((element) => [element.id, element]));
 const saveKey = 'letterronde-v1';
@@ -22,9 +22,9 @@ function save() {
   }
 }
 
-function openPuzzle(round, previousSeed) {
+function openPuzzle(round, previousSeed, starterEligible = true) {
   const puzzle = generatePuzzle(dictionaries.get(profile.level), round, previousSeed);
-  state = { round, puzzle, solved: [], revealed: [], bonus: [] };
+  state = { round, puzzle, solved: [], revealed: [], bonus: [], starterEligible };
   profile.games[profile.level] = state;
   save();
   render();
@@ -69,7 +69,8 @@ function renderBonus() {
 function render(justSolved) {
   const { cells, words, rack, starter, centerpiece } = state.puzzle;
   const solvedCells = new Set(words.filter(({ word }) => state.solved.includes(word)).flatMap((entry) => entry.cells));
-  const starterCells = new Set(words.find(({ word }) => word === starter && !state.solved.length)?.cells);
+  const starterCells = new Set(words.find(({ word }) =>
+    word === starter && state.starterEligible !== false && !state.solved.length)?.cells);
   const centerpieceCells = new Set(words.find(({ word }) => word === centerpiece && !state.solved.includes(word))?.cells);
   const openCells = new Set(words.filter(({ word }) => !state.solved.includes(word)).flatMap((entry) => entry.cells));
   const pulses = words.find(({ word }) => word === justSolved)?.cells.filter((id) => openCells.has(id)) ?? [];
@@ -166,7 +167,7 @@ function select(index) {
 }
 
 function solveWord(word, guessed = false) {
-  const starterBonus = guessed && state.solved.length === 0 && word === state.puzzle.starter;
+  const starterBonus = guessed && state.starterEligible !== false && state.solved.length === 0 && word === state.puzzle.starter;
   if (starterBonus) profile.coins++;
   state.solved.push(word);
   const complete = state.solved.length === state.puzzle.words.length;
@@ -389,8 +390,19 @@ ui.backHome.addEventListener('click', () => {
 ui.start.addEventListener('click', () => {
   try {
     state = profile.games[profile.level];
-    if (state) render();
-    else openPuzzle(1);
+    if (!state) {
+      openPuzzle(1);
+    } else if (state.puzzle.words.some(({ word }) => hasAccent(word))) {
+      const complete = state.solved.length === state.puzzle.words.length;
+      openPuzzle(state.round + Number(complete), state.puzzle.seed, complete || state.solved.length === 0);
+    } else {
+      const bonus = state.bonus.filter((word) => !hasAccent(word));
+      if (bonus.length !== state.bonus.length) {
+        state.bonus = bonus;
+        save();
+      }
+      render();
+    }
     ui.homeStatus.textContent = '';
     ui.home.hidden = true;
     ui.game.hidden = false;

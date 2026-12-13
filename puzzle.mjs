@@ -45,11 +45,11 @@ export function shuffle(items, random = Math.random) {
   return result;
 }
 
-function candidatesFor(seed, groups) {
+function candidatesFor(seed, groups, minLength) {
   const subsets = new Set();
   for (let mask = 1; mask < 2 ** seed.length; mask++) {
     const subset = [...seed].filter((_, i) => mask & (1 << i));
-    if (subset.length >= 3) subsets.add(signature(subset));
+    if (subset.length >= minLength) subsets.add(signature(subset));
   }
   return [...subsets].flatMap((subset) => groups.get(subset) ?? []);
 }
@@ -88,10 +88,21 @@ function boardSize(grid) {
   return [Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1];
 }
 
-function layout(seed, candidates, target, special, advanced) {
+function newLetterCount(seed, previousSeed) {
+  const remaining = [...previousSeed];
+  return [...seed].filter((letter) => {
+    const index = remaining.indexOf(letter);
+    if (index === -1) return true;
+    remaining.splice(index, 1);
+    return false;
+  }).length;
+}
+
+function layout(seed, candidates, target, special, advanced, recentWords) {
   const start = putWord(new Map(), seed, 0, 0, 0);
   let layouts = [{ grid: start.grid, words: [start.entry], crossings: 0, lengthDifference: 0,
-    longerNeighbors: new Map(), starter: null, starterCrossings: 0, seedCrossings: 0, hasAdvanced: advanced.has(seed) }];
+    longerNeighbors: new Map(), starter: null, starterCrossings: 0, seedCrossings: 0,
+    hasAdvanced: advanced.has(seed), repeated: recentWords.get(seed) ?? 0 }];
   for (let count = 1; count < target; count++) {
     const nextLayouts = new Map();
     for (const layout of layouts) {
@@ -144,6 +155,7 @@ function layout(seed, candidates, target, special, advanced) {
               lengthDifference: lengthDifference + difference, area: width * height,
               longerNeighbors, starter, starterCrossings, seedCrossings,
               hasAdvanced: layout.hasAdvanced || advanced.has(word),
+              repeated: layout.repeated + (recentWords.get(word) ?? 0),
             });
           }
         }
@@ -154,36 +166,48 @@ function layout(seed, candidates, target, special, advanced) {
       (special && Math.min(b.seedCrossings, 3) - Math.min(a.seedCrossings, 3)) ||
       Number(b.hasAdvanced) - Number(a.hasAdvanced) ||
       Math.min(b.starterCrossings, 2) - Math.min(a.starterCrossings, 2) ||
+      a.repeated - b.repeated ||
       b.crossings - a.crossings || b.lengthDifference - a.lengthDifference ||
       (special && b.seedCrossings - a.seedCrossings) || a.area - b.area).slice(0, 8);
   }
-  const { grid, words, starter, starterCrossings, seedCrossings } = layouts[0];
+  const { grid, words, starter, starterCrossings, seedCrossings, repeated } = layouts[0];
   if (words.length < minWords) return null;
-  return { cells: [...grid.values()], words, starter, starterCrossings, seedCrossings };
+  return { cells: [...grid.values()], words, starter, starterCrossings, seedCrossings, repeated };
 }
 
-export function generatePuzzle(dictionary, round, previousSeed, random = Math.random) {
+export function generatePuzzle(dictionary, round, previousSeed, random = Math.random, history = []) {
   const maxRackSize = round <= 10 ? 6 : round <= 20 ? 7 : 8;
+  const minLength = round % 3 === 0 ? 4 : 3;
   const sizes = shuffle(rackSizes.filter((size) => size <= maxRackSize), random);
-  const seeds = sizes.flatMap((size) => shuffle(dictionary.seeds.get(size).filter((seed) => seed !== previousSeed), random));
-  if (previousSeed?.length <= maxRackSize && dictionary.seeds.get(previousSeed.length)?.includes(previousSeed)) seeds.push(previousSeed);
+  const seeds = sizes.flatMap((size) => shuffle(dictionary.seeds.get(size)
+    .filter((seed) => !previousSeed || newLetterCount(seed, previousSeed) >= 4), random));
+  const recentWords = new Map();
+  for (const words of history.slice(-10)) {
+    for (const word of words) recentWords.set(word, (recentWords.get(word) ?? 0) + 1);
+  }
+  const comparisonLimit = dictionary.advanced.size ? 4 : 8;
   const target = minWords + Math.floor(random() * (maxWords - minWords + 1));
   const special = round % 5 === 0;
+  let best;
+  let compared = 0;
   let fallback;
   for (const seed of seeds) {
-    const candidates = candidatesFor(seed, dictionary.groups).filter((word) => word !== seed);
+    const candidates = candidatesFor(seed, dictionary.groups, minLength).filter((word) => word !== seed);
     if (candidates.length < minWords - 1) continue;
     if (dictionary.advanced.size && !dictionary.advanced.has(seed) && !candidates.some((word) => dictionary.advanced.has(word))) continue;
-    const result = layout(seed, shuffle(candidates, random), Math.min(target, candidates.length + 1), special, dictionary.advanced);
+    const result = layout(seed, shuffle(candidates, random), Math.min(target, candidates.length + 1), special, dictionary.advanced, recentWords);
     if (!result) continue;
-    const { starterCrossings, seedCrossings, ...puzzle } = result;
+    const { starterCrossings, seedCrossings, repeated, ...puzzle } = result;
     if ((special && seedCrossings < 3) || (dictionary.advanced.size && !puzzle.words.some(({ word }) => dictionary.advanced.has(word)))) continue;
-    const roundPuzzle = { ...puzzle, seed, centerpiece: special ? seed : null };
+    const roundPuzzle = { puzzle: { ...puzzle, seed, centerpiece: special ? seed : null }, repeated };
     if (starterCrossings >= 2) {
-      return { ...roundPuzzle, rack: shuffle(seed, random) };
+      if (!best || repeated < best.repeated) best = roundPuzzle;
+      if (repeated === 0 || ++compared >= comparisonLimit) break;
+    } else if (!fallback || repeated < fallback.repeated) {
+      fallback = roundPuzzle;
     }
-    fallback ??= roundPuzzle;
   }
-  if (fallback) return { ...fallback, rack: shuffle(fallback.seed, random) };
+  const selected = (best ?? fallback)?.puzzle;
+  if (selected) return { ...selected, rack: shuffle(selected.seed, random) };
   throw new Error('Geen passende puzzel gevonden in de woordenlijst.');
 }

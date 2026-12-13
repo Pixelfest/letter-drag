@@ -22,9 +22,12 @@ function save() {
   }
 }
 
-function openPuzzle(round, previousSeed, starterEligible = true) {
-  const puzzle = generatePuzzle(dictionaries.get(profile.level), round, previousSeed);
-  state = { round, puzzle, solved: [], revealed: [], bonus: [], starterEligible };
+function openPuzzle(round, starterEligible = true) {
+  const recentWords = state
+    ? [...(state.recentWords ?? []), state.puzzle.words.map(({ word }) => word)].slice(-10)
+    : [];
+  const puzzle = generatePuzzle(dictionaries.get(profile.level), round, state?.puzzle.seed, Math.random, recentWords);
+  state = { round, puzzle, solved: [], revealed: [], bonus: [], starterEligible, recentWords };
   profile.games[profile.level] = state;
   save();
   render();
@@ -358,7 +361,7 @@ ui.hintDialog.addEventListener('close', () => {
 });
 ui.next.addEventListener('click', () => {
   try {
-    openPuzzle(state.round + 1, state.puzzle.seed);
+    openPuzzle(state.round + 1);
     ui.backHome.focus();
   } catch (error) {
     console.error(error);
@@ -394,7 +397,7 @@ ui.start.addEventListener('click', () => {
       openPuzzle(1);
     } else if (state.puzzle.words.some(({ word }) => hasAccent(word))) {
       const complete = state.solved.length === state.puzzle.words.length;
-      openPuzzle(state.round + Number(complete), state.puzzle.seed, complete || state.solved.length === 0);
+      openPuzzle(state.round + Number(complete), complete || state.solved.length === 0);
     } else {
       const bonus = state.bonus.filter((word) => !hasAccent(word));
       if (bonus.length !== state.bonus.length) {

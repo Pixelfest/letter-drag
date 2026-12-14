@@ -30,11 +30,13 @@
           <label><input type="radio" name="level" value="hard"><span>Moeilijk <small>A1 · A2 · B1 · B2</small></span></label>
         </fieldset>
         <button id="start" type="button" class="primary" disabled>Starten</button>
+        <button id="openShop" type="button" class="balance">Themawinkel</button>
         <p id="homeStatus" role="status">Woordenlijsten laden…</p>
         <details>
           <summary>Hoe verdien je munten?</summary>
           <p>Het startwoord kruist meerdere langere woorden. Raad het als eerste puzzelwoord en krijg 1 munt. De kruisletters helpen je op weg.</p>
           <p>Elke voltooide ronde levert 1 munt op. Elke vijfde ronde heeft een centraal woord met extra kruisingen en levert bij voltooiing 5 extra munten op.</p>
+          <p>Raad het centrale woord terwijl er nog kruisletters bedekt zijn en verdien 1 extra munt.</p>
         </details>
       </section>
       <footer><a href="./Licenties.md">Licentie</a></footer>
@@ -46,20 +48,24 @@
           <span id="round"></span>
           <span id="progress"></span>
         </div>
+        <div class="board-notes">
         <p id="boardGuide" class="board-guide" hidden>
           <span id="starterGuide" hidden>Startwoord · +1 munt als eerste</span>
-          <span id="centerpieceGuide" hidden>Speciale ronde · +5 extra munten</span>
+          <span id="centerpieceGuide" hidden>Centraal woord · +1 munt zolang een kruisletter bedekt is</span>
         </p>
+        <p id="activeClue" role="status" hidden></p>
+        </div>
         <div class="board-wrap"><div id="board" class="board" role="group" aria-label="Kruiswoordraster"></div></div>
         <div id="bonusBar" class="bonus-bar" role="group" aria-label="Bonuswoorden" hidden>
           <span>Bonuswoorden</span>
           <div id="bonusSlots"></div>
+          <details id="moreBonus" hidden><summary id="bonusCount"></summary><p id="extraBonusWords"></p></details>
         </div>
       </section>
       <section class="play" aria-label="Letters kiezen">
         <div class="wallet game-wallet" aria-label="Saldo">
           <button type="button" id="hint" class="balance" disabled><i class="hint-icon" aria-hidden="true"></i><span id="points">3</span> hintpunten</button>
-          <span class="balance"><i class="coin-icon" aria-hidden="true"></i><span id="coins">0</span> munten</span>
+          <button type="button" id="openSpin" class="balance"><i class="coin-icon" aria-hidden="true"></i><span id="coins">0</span> munten · Gokwiel</button>
         </div>
         <div class="feedback">
           <p id="status" role="status">Woordenlijst laden…</p>
@@ -76,20 +82,38 @@
           </div>
           <button type="button" id="next" class="primary" hidden>Volgende puzzel</button>
         </div>
+        <section id="spinPanel" aria-labelledby="spinTitle" hidden>
+          <div class="spin-header">
+            <h2 id="spinTitle">Gokwiel</h2>
+            <span class="balance"><i class="coin-icon" aria-hidden="true"></i><span id="spinBalance">0</span> munten</span>
+            <button type="button" id="closeSpin" class="balance" aria-label="Terug naar het spel">×</button>
+          </div>
+          <div class="disc-wrap" aria-hidden="true">
+            <div id="hintDisc" class="hint-disc"><span>✓</span><span>×</span></div>
+          </div>
+          <p id="spinResult" role="status"></p>
+          <div class="spin-actions">
+            <button type="button" id="spinLetter" class="primary">Letter · 10 munten</button>
+            <button type="button" id="spinWord" class="primary">Woord · 15 munten</button>
+          </div>
+        </section>
       </section>
     </main>
     <dialog id="hintDialog" aria-labelledby="hintTitle" aria-describedby="hintDescription">
       <h2 id="hintTitle">Gebruik een hint</h2>
       <form method="dialog"><button type="submit" id="closeHint" aria-label="Sluiten" autofocus>×</button></form>
-      <p id="hintDescription">Draai je de schijf voor een heel woord, of neem je genoegen met 1 letter?</p>
-      <div class="disc-wrap" aria-hidden="true">
-        <div id="hintDisc" class="hint-disc"><span>✓</span><span>×</span></div>
-      </div>
-      <p id="hintResult" role="status"></p>
+      <p id="hintDescription">Elke hint kost 1 hintpunt.</p>
       <div class="hint-actions">
         <button type="button" id="oneLetter" class="primary">1 Letter</button>
-        <button type="button" id="spin" class="primary">Draai</button>
+        <button type="button" id="clue" class="primary">Omschrijving</button>
       </div>
+    </dialog>
+    <dialog id="shopDialog" aria-labelledby="shopTitle">
+      <h2 id="shopTitle">Themawinkel</h2>
+      <form method="dialog"><button type="submit" class="close-shop" aria-label="Sluiten" autofocus>×</button></form>
+      <p id="shopBalance"></p>
+      <div id="themes"></div>
+      <p id="shopStatus" role="status"></p>
     </dialog>
   </body>
 </html>

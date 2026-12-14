@@ -7,6 +7,8 @@ const assets = new Map([
   ['/style.css', ['style.css', 'text/css']],
   ['/game.mjs', ['game.mjs', 'text/javascript']],
   ['/puzzle.mjs', ['puzzle.mjs', 'text/javascript']],
+  ['/clues.mjs', ['clues.mjs', 'text/javascript']],
+  ['/shop.mjs', ['shop.mjs', 'text/javascript']],
   ['/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json']],
   ['/icons/letterfest.svg', ['icons/letterfest.svg', 'image/svg+xml']],
   ['/icons/icon-192.png', ['icons/icon-192.png', 'image/png']],

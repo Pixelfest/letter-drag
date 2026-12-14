@@ -1,4 +1,6 @@
 import { generatePuzzle, hasAccent, readWords, readDictionary, shuffle } from './puzzle.mjs';
+import { clues } from './clues.mjs';
+import { themes } from './shop.mjs';
 
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map((element) => [element.id, element]));
 const saveKey = 'letterronde-v1';
@@ -13,6 +15,7 @@ let selection = [];
 let pointer = null;
 let previousPoint;
 let tiles = [];
+let spinAnimation;
 
 function save() {
   try {
@@ -67,6 +70,17 @@ function renderBonus() {
     if (!word) slot.setAttribute('aria-label', 'Nog geen bonuswoord');
     return slot;
   }));
+  const extra = state.bonus.slice(maxBonusWords);
+  ui.moreBonus.hidden = !extra.length;
+  ui.bonusCount.textContent = '+' + extra.length + ' meer';
+  ui.extraBonusWords.textContent = extra.join(', ');
+}
+
+function centerpieceBonusAvailable(visible) {
+  const { words, centerpiece } = state.puzzle;
+  if (!centerpiece || state.solved.includes(centerpiece)) return false;
+  const crossing = new Set(words.filter(({ word }) => word !== centerpiece).flatMap(({ cells }) => cells));
+  return words.find(({ word }) => word === centerpiece).cells.some((id) => crossing.has(id) && !visible.has(id));
 }
 
 function render(justSolved) {
@@ -78,8 +92,11 @@ function render(justSolved) {
   const openCells = new Set(words.filter(({ word }) => !state.solved.includes(word)).flatMap((entry) => entry.cells));
   const pulses = words.find(({ word }) => word === justSolved)?.cells.filter((id) => openCells.has(id)) ?? [];
   ui.starterGuide.hidden = !starterCells.size;
-  ui.centerpieceGuide.hidden = !centerpiece;
+  ui.centerpieceGuide.hidden = !centerpieceBonusAvailable(new Set([...solvedCells, ...state.revealed]));
   ui.boardGuide.hidden = ui.starterGuide.hidden && ui.centerpieceGuide.hidden;
+  const activeClue = words.find(({ word }) => word === state.clue && !state.solved.includes(word));
+  ui.activeClue.hidden = !activeClue;
+  ui.activeClue.textContent = activeClue ? clues.get(activeClue.word) : '';
   const minX = Math.min(...cells.map(({ x }) => x));
   const minY = Math.min(...cells.map(({ y }) => y));
   ui.board.style.setProperty('--cols', Math.max(...cells.map(({ x }) => x)) - minX + 1);
@@ -92,6 +109,7 @@ function render(justSolved) {
     cell.className = solved ? 'cell solved' : hinted ? 'cell hinted' : 'cell';
     cell.classList.toggle('starter-cell', starterCells.has(id));
     cell.classList.toggle('centerpiece-cell', centerpieceCells.has(id));
+    cell.classList.toggle('clue-cell', Boolean(activeClue?.cells.includes(id)));
     const pulse = pulses.indexOf(id);
     if (pulse >= 0) {
       cell.classList.add('crossing-pulse');
@@ -100,7 +118,8 @@ function render(justSolved) {
     cell.style.gridColumn = x - minX + 1;
     cell.style.gridRow = y - minY + 1;
     cell.textContent = solved || hinted ? letter : '';
-    const markers = [starterCells.has(id) && 'Startwoord', centerpieceCells.has(id) && 'Centraal woord'].filter(Boolean);
+    const markers = [starterCells.has(id) && 'Startwoord', centerpieceCells.has(id) && 'Centraal woord',
+      activeClue?.cells.includes(id) && 'Woord met omschrijving'].filter(Boolean);
     cell.setAttribute('aria-label', [...markers, cell.textContent || 'Bedekt vakje'].join(', '));
     return cell;
   }));
@@ -111,12 +130,15 @@ function render(justSolved) {
   ui.points.textContent = profile.points;
   ui.coins.textContent = profile.coins;
   ui.hint.setAttribute('aria-label', `Gebruik een hint, ${profile.points} hintpunten beschikbaar`);
-  ui.hint.disabled = complete || !profile.points || cells.every(({ x, y }) => {
+  ui.hint.disabled = complete || !profile.points || (!clueCandidates().length && cells.every(({ x, y }) => {
     const id = `${x},${y}`;
     return solvedCells.has(id) || state.revealed.includes(id);
-  });
-  ui.wheel.hidden = complete;
-  ui.next.hidden = !complete;
+  }));
+  ui.openSpin.hidden = complete || !ui.spinPanel.hidden;
+  ui.hint.hidden = !ui.spinPanel.hidden;
+  ui.wheel.hidden = complete || !ui.spinPanel.hidden;
+  ui.next.hidden = !complete || !ui.spinPanel.hidden;
+  ui.spinBalance.textContent = profile.coins;
   ui.status.textContent = complete ? 'Puzzel opgelost!' : '';
   if (complete && state.earnedCoins) {
     const unit = state.earnedCoins === 1 ? 'munt' : 'munten';
@@ -171,7 +193,9 @@ function select(index) {
 
 function solveWord(word, guessed = false) {
   const starterBonus = guessed && state.starterEligible !== false && state.solved.length === 0 && word === state.puzzle.starter;
+  const centerpieceBonus = guessed && word === state.puzzle.centerpiece && centerpieceBonusAvailable(visibleCells());
   if (starterBonus) profile.coins++;
+  if (centerpieceBonus) profile.coins++;
   state.solved.push(word);
   const complete = state.solved.length === state.puzzle.words.length;
   if (complete) {
@@ -179,7 +203,7 @@ function solveWord(word, guessed = false) {
     profile.points++;
     profile.coins += state.earnedCoins;
   }
-  return { complete, starterBonus };
+  return { complete, starterBonus, centerpieceBonus };
 }
 
 function submit() {
@@ -190,24 +214,23 @@ function submit() {
   if (state.solved.includes(word)) {
     ui.status.textContent = word + ' heb je al gevonden.';
   } else if (state.puzzle.words.some((entry) => entry.word === word)) {
-    const { complete, starterBonus } = solveWord(word, true);
+    const { complete, starterBonus, centerpieceBonus } = solveWord(word, true);
     save();
     render(word);
     playSound(complete ? [392, 494, 587, 784] : starterBonus ? [392, 523, 659] : [392, 523]);
     if (complete) ui.next.focus();
+    else if (centerpieceBonus) ui.status.textContent = 'Centraal woord gevonden! +1 munt';
     else ui.status.textContent = starterBonus ? 'Startwoord gevonden! +1 munt' : word + ' is goed!';
-  } else if (state.bonus.length >= maxBonusWords) {
-    ui.status.textContent = `${word} staat niet in de puzzel.`;
-    playSound([230], 0.025);
   } else if (state.bonus.includes(word)) {
     ui.status.textContent = word + ' heb je al als bonuswoord gevonden.';
   } else if (bonusWords.has(word) || dictionaries.get(profile.level).words.has(word)) {
+    const rewarded = state.bonus.length < maxBonusWords;
     state.bonus.push(word);
-    profile.points++;
+    if (rewarded) profile.points++;
     save();
     render();
     playSound([440, 554, 660]);
-    ui.status.textContent = 'Bonuswoord: ' + word + '! +1 hintpunt';
+    ui.status.textContent = `Bonuswoord: ${word}!${rewarded ? ' +1 hintpunt' : ''}`;
   } else {
     ui.status.textContent = word.length < 3 ? 'Kies minstens 3 letters.' : word + ' staat niet in de woordenlijst.';
     playSound([230], 0.025);
@@ -280,85 +303,136 @@ ui.mix.addEventListener('click', () => {
   save();
   render();
 });
-function coveredCells() {
+function visibleCells() {
   const visible = new Set(state.revealed);
   for (const entry of state.puzzle.words) {
     if (state.solved.includes(entry.word)) entry.cells.forEach((id) => visible.add(id));
   }
+  return visible;
+}
+
+function coveredCells() {
+  const visible = visibleCells();
   return state.puzzle.cells.filter(({ x, y }) => !visible.has(`${x},${y}`));
 }
 
-function spinWords(covered) {
-  const hidden = new Set(covered.map(({ x, y }) => x + ',' + y));
-  return state.puzzle.words.filter(({ cells }) => cells.some((id) => hidden.has(id)));
+function clueCandidates() {
+  return state.puzzle.words.filter(({ word }) => clues.has(word) && !state.solved.includes(word) && word !== state.clue);
 }
 
 function useHint() {
   profile.points--;
   selection = [];
-  ui.oneLetter.disabled = true;
-  ui.spin.disabled = true;
+  save();
+  render();
+  ui.hintDialog.close();
 }
 
 ui.hint.addEventListener('click', () => {
-  if (pointer !== null || !profile.points || !coveredCells().length) return;
-  ui.oneLetter.disabled = false;
-  ui.spin.disabled = false;
-  ui.hintResult.textContent = '';
-  ui.hintDisc.style.removeProperty('transform');
+  if (pointer !== null || ui.hint.disabled) return;
+  ui.oneLetter.disabled = !coveredCells().length;
+  ui.clue.disabled = !clueCandidates().length || (state.clue && !state.solved.includes(state.clue));
   ui.hintDialog.showModal();
+});
+
+ui.clue.addEventListener('click', () => {
+  if (ui.clue.disabled || !profile.points) return;
+  const entry = clueCandidates().sort((a, b) => b.cells.length - a.cells.length)[0];
+  if (!entry) return;
+  state.clue = entry.word;
+  useHint();
+  playSound([440, 588]);
 });
 
 ui.oneLetter.addEventListener('click', () => {
   const covered = coveredCells();
   if (!covered.length || !profile.points) return;
   const { x, y, letter } = shuffle(covered)[0];
-  useHint();
   state.revealed.push(`${x},${y}`);
-  save();
-  render();
-  ui.hintDialog.close();
+  useHint();
   playSound([440, 588]);
   ui.status.textContent = `De letter ${letter} is onthuld.`;
 });
 
-ui.spin.addEventListener('click', () => {
-  const words = spinWords(coveredCells());
-  if (!words.length || !profile.points) return;
-  useHint();
+function closeSpin() {
+  spinAnimation?.cancel();
+  spinAnimation = undefined;
+  ui.spinPanel.hidden = true;
+  render();
+}
+
+ui.openSpin.addEventListener('click', () => {
+  if (pointer !== null) return;
+  selection = [];
+  ui.spinPanel.hidden = false;
+  ui.hintDisc.style.removeProperty('transform');
+  ui.spinResult.textContent = 'Win een letter op alle bijbehorende vakjes, of laat een woord invullen.';
+  render();
+  ui.closeSpin.focus();
+});
+
+ui.closeSpin.addEventListener('click', () => {
+  closeSpin();
+  (ui.next.hidden ? ui.openSpin : ui.next).focus();
+});
+ui.spinPanel.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') ui.closeSpin.click();
+});
+
+function spin(kind, cost) {
+  if (spinAnimation || ui.spinPanel.hidden) return;
+  const covered = coveredCells();
+  const letters = [...new Set(state.puzzle.rack)].filter((letter) => covered.some((cell) => cell.letter === letter));
+  const words = state.puzzle.words.filter(({ word }) => !state.solved.includes(word));
+  const candidates = kind === 'letter' ? letters : words;
+  if (!candidates.length) {
+    ui.spinResult.textContent = kind === 'letter' && words.length ? 'Alle letters zijn al zichtbaar.' : 'Puzzel opgelost!';
+    return;
+  }
+  if (profile.coins < cost) {
+    ui.spinResult.textContent = `Je hebt nog ${cost - profile.coins} munten nodig voor deze draai.`;
+    return;
+  }
+  profile.coins -= cost;
   const cycle = profile.spinCycle ?? { attempt: 0, winner: Math.floor(Math.random() * 3) };
   const won = cycle.attempt === cycle.winner;
   profile.spinCycle = ++cycle.attempt === 3 ? null : cycle;
-  const word = won ? shuffle(words)[0].word : null;
-  if (word) solveWord(word);
+  const prize = won ? shuffle(candidates)[0] : null;
+  let word;
+  let result = 'Rood. Deze keer heb je niets gewonnen.';
+  if (prize && kind === 'letter') {
+    const revealed = covered.filter(({ letter }) => letter === prize);
+    state.revealed.push(...revealed.map(({ x, y }) => `${x},${y}`));
+    result = `De letter ${prize} is onthuld op ${revealed.length} ${revealed.length === 1 ? 'vakje' : 'vakjes'}.`;
+  } else if (prize) {
+    word = prize.word;
+    const { complete } = solveWord(word);
+    result = complete ? `${word} is ingevuld. Puzzel opgelost!` : `${word} is ingevuld!`;
+  }
   save();
-  ui.closeHint.disabled = true;
+  ui.spinBalance.textContent = profile.coins;
+  ui.spinResult.textContent = 'Het wiel draait…';
 
   // The green sector spans 120° around the top of the disc.
   const offset = won ? -48 + Math.random() * 96 : 72 + Math.random() * 216;
   const transform = 'rotate(' + (1440 + offset) + 'deg)';
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   playSound([262, 294, 330, 392], 0.03);
-  const animation = ui.hintDisc.animate(
+  spinAnimation = ui.hintDisc.animate(
     [{ transform: 'rotate(0deg)' }, { transform }],
     { duration: reducedMotion ? 0 : 1550, easing: 'cubic-bezier(.14, .7, .2, 1)' },
   );
-  animation.onfinish = () => {
+  spinAnimation.onfinish = () => {
+    spinAnimation = undefined;
     ui.hintDisc.style.transform = transform;
-    ui.closeHint.disabled = false;
     render(word);
-    ui.closeHint.focus();
-    ui.hintResult.textContent = word ? word + ' is ingevuld!' : 'Rood. Deze keer krijg je geen woord.';
-    playSound(word ? [392, 523, 659] : [294, 220], 0.035);
+    ui.spinResult.textContent = result;
+    playSound(won ? [392, 523, 659] : [294, 220], 0.035);
   };
-});
+}
 
-ui.hintDialog.addEventListener('cancel', (event) => {
-  if (ui.closeHint.disabled) event.preventDefault();
-});
-ui.hintDialog.addEventListener('close', () => {
-  if (!ui.next.hidden) ui.next.focus();
-});
+ui.spinLetter.addEventListener('click', () => spin('letter', 10));
+ui.spinWord.addEventListener('click', () => spin('word', 15));
 ui.next.addEventListener('click', () => {
   try {
     openPuzzle(state.round + 1);
@@ -376,6 +450,48 @@ function renderHome() {
   ui.start.textContent = profile.games[profile.level] ? 'Verdergaan' : 'Starten';
 }
 
+function renderShop() {
+  ui.shopBalance.textContent = `Saldo · ${profile.coins} munten`;
+  ui.themes.replaceChildren(...themes.map(({ id, name, cost }) => {
+    const active = document.documentElement.dataset.theme === id;
+    const owned = profile.ownedThemes.includes(id);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'theme-option balance';
+    button.dataset.palette = id;
+    const label = document.createElement('strong');
+    label.textContent = name;
+    const action = document.createElement('span');
+    action.textContent = active ? 'In gebruik' : owned ? 'Gebruiken' : `Kopen · ${cost} munten`;
+    button.append(label, action);
+    button.setAttribute('aria-pressed', active);
+    button.addEventListener('click', () => {
+      if (!owned) {
+        if (profile.coins < cost) {
+          ui.shopStatus.textContent = `Je hebt nog ${cost - profile.coins} munten nodig voor ${name}.`;
+          return;
+        }
+        profile.coins -= cost;
+        profile.ownedThemes.push(id);
+      }
+      profile.theme = id;
+      document.documentElement.dataset.theme = id;
+      save();
+      renderHome();
+      renderShop();
+      ui.themes.querySelector('[aria-pressed="true"]').focus();
+      ui.shopStatus.textContent = `${name} is ingesteld.`;
+    });
+    return button;
+  }));
+}
+
+ui.openShop.addEventListener('click', () => {
+  renderShop();
+  ui.shopStatus.textContent = '';
+  ui.shopDialog.showModal();
+});
+
 ui.levels.addEventListener('change', (event) => {
   profile.level = event.target.value;
   save();
@@ -383,6 +499,7 @@ ui.levels.addEventListener('change', (event) => {
 });
 
 ui.backHome.addEventListener('click', () => {
+  if (!ui.spinPanel.hidden) closeSpin();
   selection = [];
   ui.game.hidden = true;
   ui.home.hidden = false;
@@ -436,8 +553,11 @@ try {
     level: levels.includes(saved?.level) ? saved.level : 'easy',
     games: saved?.games ?? (saved?.puzzle ? { easy: saved } : {}),
     spinCycle: saved?.spinCycle,
+    ownedThemes: ['classic', ...themes.filter(({ id, cost }) => cost && saved?.ownedThemes?.includes(id)).map(({ id }) => id)],
+    theme: saved?.theme,
   };
   renderHome();
+  document.documentElement.dataset.theme = profile.ownedThemes.includes(profile.theme) ? profile.theme : 'classic';
   const [source, bonusSource] = await Promise.all([
     loadWordList('./files/Niveaus.txt'),
     loadWordList('./files/Bonuswoorden.txt'),

@@ -116,7 +116,6 @@ button:disabled { opacity: .48; cursor: default; }
 #round { font-weight: 750; font-variant-numeric: tabular-nums; }
 #progress { justify-self: end; font-size: .8rem; color: var(--muted); }
 .board-guide {
-  grid-row: 2;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -342,7 +341,7 @@ main.home {
 footer { font-size: .8rem; color: var(--muted); }
 footer a { color: inherit; }
 
-#hintDialog {
+#hintDialog, #shopDialog {
   width: min(23rem, calc(100% - 2rem));
   padding: 1.25rem;
   border: 1px solid var(--line);
@@ -350,9 +349,9 @@ footer a { color: inherit; }
   background: var(--surface);
   color: inherit;
 }
-#hintDialog::backdrop { background: var(--backdrop); }
-#hintTitle { margin: 0 2.2rem .55rem 0; font: 800 1.5rem var(--display-font); }
-#closeHint {
+#hintDialog::backdrop, #shopDialog::backdrop { background: var(--backdrop); }
+#hintTitle, #shopTitle { margin: 0 2.2rem .55rem 0; font: 800 1.5rem var(--display-font); }
+#closeHint, .close-shop {
   position: absolute;
   top: .7rem;
   right: .7rem;
@@ -366,11 +365,7 @@ footer a { color: inherit; }
   font-size: 1.35rem;
   line-height: 1;
 }
-.disc-wrap {
-  position: relative;
-  width: min(10rem, 42vh);
-  margin: 1rem auto .5rem;
-}
+.disc-wrap { position: relative; width: min(9rem, 47cqh, 42cqw); margin: auto; }
 .disc-wrap::before {
   content: '';
   position: absolute;
@@ -403,9 +398,60 @@ footer a { color: inherit; }
 .hint-disc span { position: absolute; left: 50%; transform: translateX(-50%); }
 .hint-disc span:first-child { top: 10%; }
 .hint-disc span:last-child { bottom: 10%; }
-#hintResult:not(:empty) { margin-top: .75rem; text-align: center; font-weight: 700; }
 .hint-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; margin-top: .85rem; }
 .hint-actions button { min-height: 2.75rem; }
+
+.board-notes { grid-row: 2; }
+#activeClue { margin-top: .25rem; text-align: center; color: var(--muted); font-size: .8rem; }
+.cell.clue-cell { outline: 1px dashed var(--focus); outline-offset: -3px; }
+#moreBonus { max-width: 100%; text-align: center; }
+#extraBonusWords { max-height: 3rem; overflow: auto; overflow-wrap: anywhere; }
+.play { position: relative; }
+#spinPanel {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: .35rem;
+  padding: .35rem .5rem;
+  border: 1px solid var(--line);
+  border-radius: .85rem;
+  background: var(--surface);
+}
+.spin-header, .spin-actions { display: flex; align-items: center; justify-content: center; gap: .4rem; }
+.spin-header h2 { margin-right: auto; font: 800 1rem var(--display-font); }
+#closeSpin { font-size: 1.15rem; }
+.spin-actions button { flex: 1; min-height: 2.3rem; font-size: .8rem; }
+#spinResult { font-size: .78rem; min-height: 2.6em; }
+#spinPanel { container-type: size; }
+#themes { display: grid; gap: .35rem; margin-block: .6rem; }
+#shopStatus { font-size: .85rem; }
+.theme-option.balance { width: 100%; text-align: left; justify-content: space-between; gap: .4rem; }
+.theme-option::before {
+  content: '';
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent, #214e3c) 50%, var(--secondary, #b8cdbb) 50%);
+}
+.theme-option strong { margin-right: auto; }
+[data-theme="sorbet"], [data-palette="sorbet"] { --accent: #c43a79; --secondary: #ff9a76; }
+[data-theme="lagoon"], [data-palette="lagoon"] { --accent: #087e9d; --secondary: #32c3bd; }
+[data-theme="kingsday"], [data-palette="kingsday"] { --accent: #e7650e; --secondary: #406cb7; }
+[data-theme="halloween"], [data-palette="halloween"] { --accent: #7045a2; --secondary: #f39439; }
+[data-theme="christmas"], [data-palette="christmas"] { --accent: #b6334a; --secondary: #4aa777; }
+:root[data-theme]:not([data-theme="classic"]) {
+  --background: light-dark(color-mix(in srgb, var(--accent) 10%, #fff8f1), color-mix(in srgb, var(--accent) 25%, #100e19));
+  --surface: light-dark(color-mix(in srgb, var(--secondary) 8%, white), color-mix(in srgb, var(--accent) 22%, #1a1923));
+  --wheel: light-dark(color-mix(in srgb, var(--accent) 25%, white), color-mix(in srgb, var(--accent) 47%, #26202e));
+  --mix: color-mix(in srgb, var(--secondary) 32%, var(--surface));
+  --tile: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --solved: color-mix(in srgb, var(--secondary) 32%, var(--surface));
+  --solved-line: color-mix(in srgb, var(--secondary) 62%, var(--surface));
+  --trail: var(--accent);
+  --action: light-dark(color-mix(in srgb, var(--accent) 72%, #190f29), color-mix(in srgb, var(--accent) 37%, #fff2eb));
+}
 
 @media (orientation: landscape) and (min-width: 34rem) and (max-height: 34rem) {
   main {

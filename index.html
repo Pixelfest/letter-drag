@@ -19,10 +19,6 @@
       <section class="home-card" aria-labelledby="homeTitle">
         <img class="home-logo" src="./icons/letterfest.svg" alt="" width="92" height="92">
         <h1 id="homeTitle">Letterfest</h1>
-        <div class="wallet home-wallet" aria-label="Saldo">
-          <span class="balance"><i class="hint-icon" aria-hidden="true"></i><span id="homePoints">3</span> hintpunten</span>
-          <span class="balance"><i class="coin-icon" aria-hidden="true"></i><span id="homeCoins">0</span> munten</span>
-        </div>
         <fieldset class="levels" id="levels" disabled>
           <legend>Moeilijkheid</legend>
           <label><input type="radio" name="level" value="easy" checked><span>Makkelijk <small>A1 · A2</small></span></label>
@@ -30,16 +26,37 @@
           <label><input type="radio" name="level" value="hard"><span>Moeilijk <small>A1 · A2 · B1 · B2</small></span></label>
         </fieldset>
         <button id="start" type="button" class="primary" disabled>Starten</button>
-        <button id="openShop" type="button" class="balance">Themawinkel</button>
         <p id="homeStatus" role="status">Woordenlijsten laden…</p>
-        <details>
-          <summary>Hoe verdien je munten?</summary>
-          <p>Het startwoord kruist meerdere langere woorden. Raad het als eerste puzzelwoord en krijg 1 munt. De kruisletters helpen je op weg.</p>
-          <p>Elke voltooide ronde levert 1 munt op. Elke vijfde ronde heeft een centraal woord met extra kruisingen en levert bij voltooiing 5 extra munten op.</p>
-          <p>Raad het centrale woord terwijl er nog kruisletters bedekt zijn en verdien 1 extra munt.</p>
-        </details>
+        <button id="openGuide" type="button" class="balance">Handleiding</button>
+        <div class="home-actions">
+          <div class="wallet home-wallet" aria-label="Saldo">
+            <span class="balance"><i class="hint-icon" aria-hidden="true"></i><span id="homePoints">3</span> Hints</span>
+            <span class="balance"><i class="coin-icon" aria-hidden="true"></i><span id="homeCoins">0</span> Munten</span>
+          </div>
+          <button id="openShop" type="button" class="balance">Munten uitgeven</button>
+        </div>
       </section>
       <footer><a href="./Licenties.md">Licentie</a></footer>
+    </main>
+    <main id="guide" hidden aria-labelledby="guideTitle">
+      <button id="closeGuide" type="button" class="balance">‹ Startscherm</button>
+      <h1 id="guideTitle">Handleiding</h1>
+      <h2>Vegen en woorden invullen</h2>
+      <p>Raak een letter aan, veeg zonder los te laten langs de volgende letters en laat los om je woord te controleren.</p>
+      <div class="guide-example" aria-label="Veeg van K naar A naar T. Het woord KAT wordt ingevuld.">
+        <span>K → A → T</span><span aria-hidden="true" class="guide-tiles"><b>K</b><b>A</b><b>T</b></span>
+      </div>
+      <p>Veeg bijvoorbeeld van K via A naar T. Als KAT in de puzzel hoort, verschijnen de letters in de vakjes en op eventuele kruisingen. Geldige woorden buiten het bord komen bij de bonuswoorden.</p>
+      <h2>Munten en Hints verdienen</h2>
+      <ul>
+        <li>Een afgeronde puzzel geeft 1 munt en 1 Hint. Elke vijfde ronde geeft 5 extra munten.</li>
+        <li>Het <strong class="starter-label">startwoord</strong> kruist meerdere langere woorden. Vind het als eerste en verdien 1 munt.</li>
+        <li>Het <strong class="centerpiece-label">centrale woord</strong> staat in elke vijfde ronde en heeft extra kruisingen. Vind het terwijl minstens één kruisletter nog bedekt is en verdien 1 extra munt.</li>
+        <li>De eerste drie bonuswoorden leveren elk 1 Hint op.</li>
+      </ul>
+      <h2>Hints gebruiken</h2>
+      <p>Tik op Hints tijdens het spelen. Voor 1 Hint onthul je één vakje. De twee wielopties speel je eenmalig vrij met Munten. Voor 2 Hints per draai heb je 1 op 3 kans op een woord of 1 op 5 kans op alle vakjes van één letter, afhankelijk van je keuze. In de winkel kun je 1 Hint kopen voor 2 Munten.</p>
+      <p>Puzzel oplossen speel je vrij voor 20 Munten. Elke poging kost 10 Hints en 5 Munten en heeft 50% kans op succes.</p>
     </main>
     <main id="game" hidden>
       <section class="puzzle" aria-labelledby="puzzle-title">
@@ -48,13 +65,7 @@
           <span id="round"></span>
           <span id="progress"></span>
         </div>
-        <div class="board-notes">
-        <p id="boardGuide" class="board-guide" hidden>
-          <span id="starterGuide" hidden>Startwoord · +1 munt als eerste</span>
-          <span id="centerpieceGuide" hidden>Centraal woord · +1 munt zolang een kruisletter bedekt is</span>
-        </p>
         <p id="activeClue" role="status" hidden></p>
-        </div>
         <div class="board-wrap"><div id="board" class="board" role="group" aria-label="Kruiswoordraster"></div></div>
         <div id="bonusBar" class="bonus-bar" role="group" aria-label="Bonuswoorden" hidden>
           <span>Bonuswoorden</span>
@@ -64,14 +75,14 @@
       </section>
       <section class="play" aria-label="Letters kiezen">
         <div class="wallet game-wallet" aria-label="Saldo">
-          <button type="button" id="hint" class="balance" disabled><i class="hint-icon" aria-hidden="true"></i><span id="points">3</span> hintpunten</button>
-          <button type="button" id="openSpin" class="balance"><i class="coin-icon" aria-hidden="true"></i><span id="coins">0</span> munten · Gokwiel</button>
+          <button type="button" id="hint" class="balance" aria-expanded="false" aria-controls="hintPanel"><i class="hint-icon" aria-hidden="true"></i><span id="points">3</span> Hints</button>
+          <span class="balance"><i id="gameCoinIcon" class="coin-icon" aria-hidden="true"></i><span id="coins">0</span> Munten</span>
         </div>
-        <div class="feedback">
+        <div id="feedback" class="feedback">
           <p id="status" role="status">Woordenlijst laden…</p>
           <button type="button" id="submit" class="primary" hidden>Controleer</button>
         </div>
-        <div class="wheel-area">
+        <div id="wheelArea" class="wheel-area">
           <div id="wheel" class="wheel" hidden>
             <svg id="trail" viewBox="0 0 100 100" aria-hidden="true"><polyline /></svg>
             <button type="button" id="mix" class="mix" aria-label="Schud de letters" title="Schud de letters">
@@ -82,38 +93,34 @@
           </div>
           <button type="button" id="next" class="primary" hidden>Volgende puzzel</button>
         </div>
-        <section id="spinPanel" aria-labelledby="spinTitle" hidden>
+        <section id="hintPanel" aria-labelledby="hintTitle" hidden>
           <div class="spin-header">
-            <h2 id="spinTitle">Gokwiel</h2>
-            <span class="balance"><i class="coin-icon" aria-hidden="true"></i><span id="spinBalance">0</span> munten</span>
+            <h2 id="hintTitle">Hints</h2>
             <button type="button" id="closeSpin" class="balance" aria-label="Terug naar het spel">×</button>
           </div>
-          <div class="disc-wrap" aria-hidden="true">
+          <div id="discWrap" class="disc-wrap" aria-hidden="true" hidden>
             <div id="hintDisc" class="hint-disc"><span>✓</span><span>×</span></div>
           </div>
           <p id="spinResult" role="status"></p>
-          <div class="spin-actions">
-            <button type="button" id="spinLetter" class="primary">Letter · 10 munten</button>
-            <button type="button" id="spinWord" class="primary">Woord · 15 munten</button>
+          <div class="hint-actions">
+            <button type="button" id="oneLetter" class="balance"></button>
+            <button type="button" id="spinLetter" class="balance"></button>
+            <button type="button" id="spinWord" class="balance"></button>
           </div>
+          <button type="button" id="spinPuzzle" class="balance"></button>
         </section>
       </section>
     </main>
-    <dialog id="hintDialog" aria-labelledby="hintTitle" aria-describedby="hintDescription">
-      <h2 id="hintTitle">Gebruik een hint</h2>
-      <form method="dialog"><button type="submit" id="closeHint" aria-label="Sluiten" autofocus>×</button></form>
-      <p id="hintDescription">Elke hint kost 1 hintpunt.</p>
-      <div class="hint-actions">
-        <button type="button" id="oneLetter" class="primary">1 Letter</button>
-        <button type="button" id="clue" class="primary">Omschrijving</button>
-      </div>
-    </dialog>
     <dialog id="shopDialog" aria-labelledby="shopTitle">
-      <h2 id="shopTitle">Themawinkel</h2>
+      <h2 id="shopTitle">Munten uitgeven</h2>
       <form method="dialog"><button type="submit" class="close-shop" aria-label="Sluiten" autofocus>×</button></form>
       <p id="shopBalance"></p>
-      <div id="themes"></div>
       <p id="shopStatus" role="status"></p>
+      <h3>Hints</h3>
+      <button id="buyHint" type="button" class="balance">Koop 1 Hint · 2 Munten</button>
+      <div id="shopHints"></div>
+      <h3>Thema’s</h3>
+      <div id="themes"></div>
     </dialog>
   </body>
 </html>

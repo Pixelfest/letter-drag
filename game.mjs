@@ -1,6 +1,6 @@
 import { generatePuzzle, hasAccent, readWords, readDictionary, shuffle } from './puzzle.mjs';
 import { clues } from './clues.mjs';
-import { themes } from './shop.mjs';
+import { hintOptions, themes } from './shop.mjs';
 
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map((element) => [element.id, element]));
 const saveKey = 'letterronde-v1';
@@ -16,6 +16,26 @@ let pointer = null;
 let previousPoint;
 let tiles = [];
 let spinAnimation;
+const hintPrice = 2;
+
+function flyReward(amount, target) {
+  if (!amount || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const { left, top, width, height } = target.getBoundingClientRect();
+  for (let index = 0; index < amount; index++) {
+    const icon = target.cloneNode();
+    icon.removeAttribute('id');
+    icon.classList.add('reward-flight');
+    document.body.append(icon);
+    const x = left + width / 2;
+    const y = top + height / 2;
+    const startX = index % 2 ? innerWidth + 24 : -24;
+    const startY = Math.max(12, y - 120 - index * 14);
+    icon.animate([
+      { transform: `translate(${startX}px, ${startY}px) scale(1.3)` },
+      { transform: `translate(${x}px, ${y}px) scale(.8)` },
+    ], { duration: 650, delay: index * 75, easing: 'cubic-bezier(.3,.1,.25,1)', fill: 'both' }).onfinish = () => icon.remove();
+  }
+}
 
 function save() {
   try {
@@ -91,9 +111,6 @@ function render(justSolved) {
   const centerpieceCells = new Set(words.find(({ word }) => word === centerpiece && !state.solved.includes(word))?.cells);
   const openCells = new Set(words.filter(({ word }) => !state.solved.includes(word)).flatMap((entry) => entry.cells));
   const pulses = words.find(({ word }) => word === justSolved)?.cells.filter((id) => openCells.has(id)) ?? [];
-  ui.starterGuide.hidden = !starterCells.size;
-  ui.centerpieceGuide.hidden = !centerpieceBonusAvailable(new Set([...solvedCells, ...state.revealed]));
-  ui.boardGuide.hidden = ui.starterGuide.hidden && ui.centerpieceGuide.hidden;
   const activeClue = words.find(({ word }) => word === state.clue && !state.solved.includes(word));
   ui.activeClue.hidden = !activeClue;
   ui.activeClue.textContent = activeClue ? clues.get(activeClue.word) : '';
@@ -129,20 +146,16 @@ function render(justSolved) {
   ui.progress.setAttribute('aria-label', `${state.solved.length} van ${words.length} woorden`);
   ui.points.textContent = profile.points;
   ui.coins.textContent = profile.coins;
-  ui.hint.setAttribute('aria-label', `Gebruik een hint, ${profile.points} hintpunten beschikbaar`);
-  ui.hint.disabled = complete || !profile.points || (!clueCandidates().length && cells.every(({ x, y }) => {
-    const id = `${x},${y}`;
-    return solvedCells.has(id) || state.revealed.includes(id);
-  }));
-  ui.openSpin.hidden = complete || !ui.spinPanel.hidden;
-  ui.hint.hidden = !ui.spinPanel.hidden;
-  ui.wheel.hidden = complete || !ui.spinPanel.hidden;
-  ui.next.hidden = !complete || !ui.spinPanel.hidden;
-  ui.spinBalance.textContent = profile.coins;
+  ui.hint.disabled = complete && ui.hintPanel.hidden;
+  ui.hint.setAttribute('aria-expanded', !ui.hintPanel.hidden);
+  ui.wheelArea.hidden = !ui.hintPanel.hidden;
+  ui.feedback.hidden = !ui.hintPanel.hidden;
+  ui.wheel.hidden = complete;
+  ui.next.hidden = !complete;
   ui.status.textContent = complete ? 'Puzzel opgelost!' : '';
   if (complete && state.earnedCoins) {
     const unit = state.earnedCoins === 1 ? 'munt' : 'munten';
-    ui.status.textContent += ` +${state.earnedCoins} ${unit} · +1 hintpunt`;
+    ui.status.textContent += ` +${state.earnedCoins} ${unit} · +1 Hint`;
   }
   renderBonus();
   for (const { button } of tiles) button.remove();
@@ -217,6 +230,8 @@ function submit() {
     const { complete, starterBonus, centerpieceBonus } = solveWord(word, true);
     save();
     render(word);
+    flyReward(Number(starterBonus) + Number(centerpieceBonus) + (complete ? state.earnedCoins : 0), ui.gameCoinIcon);
+    flyReward(Number(complete), ui.hint.firstElementChild);
     playSound(complete ? [392, 494, 587, 784] : starterBonus ? [392, 523, 659] : [392, 523]);
     if (complete) ui.next.focus();
     else if (centerpieceBonus) ui.status.textContent = 'Centraal woord gevonden! +1 munt';
@@ -230,7 +245,8 @@ function submit() {
     save();
     render();
     playSound([440, 554, 660]);
-    ui.status.textContent = `Bonuswoord: ${word}!${rewarded ? ' +1 hintpunt' : ''}`;
+    ui.status.textContent = `Bonuswoord: ${word}!${rewarded ? ' +1 Hint' : ''}`;
+    flyReward(Number(rewarded), ui.hint.firstElementChild);
   } else {
     ui.status.textContent = word.length < 3 ? 'Kies minstens 3 letters.' : word + ' staat niet in de woordenlijst.';
     playSound([230], 0.025);
@@ -316,105 +332,129 @@ function coveredCells() {
   return state.puzzle.cells.filter(({ x, y }) => !visible.has(`${x},${y}`));
 }
 
-function clueCandidates() {
-  return state.puzzle.words.filter(({ word }) => clues.has(word) && !state.solved.includes(word) && word !== state.clue);
+function buyHintOption(option, status) {
+  if (profile.ownedHints.includes(option.id)) return;
+  if (profile.coins < option.cost) {
+    status.textContent = `Je hebt nog ${option.cost - profile.coins} munten nodig.`;
+    return;
+  }
+  profile.coins -= option.cost;
+  profile.ownedHints.push(option.id);
+  save();
+  status.textContent = `${option.name} is vrijgespeeld.`;
 }
 
-function useHint() {
-  profile.points--;
-  selection = [];
+function renderHintOptions() {
+  for (const option of hintOptions) {
+    const { id, cost, name, hints, coins, chance } = option;
+    const odds = chance ? ` · 1 op ${Math.round(1 / chance)}` : '';
+    const usage = `${hints} ${hints === 1 ? 'Hint' : 'Hints'}${coins ? ` + ${coins} Munten` : ''}`;
+    const price = cost && !profile.ownedHints.includes(id) ? `Speel vrij voor ${cost} Munten` : usage;
+    ui[id].textContent = `${name} · ${price}${odds}`;
+  }
+}
+
+function revealOneCell({ hints }) {
+  const covered = coveredCells();
+  if (!covered.length) {
+    ui.spinResult.textContent = 'Alle vakjes zijn al zichtbaar.';
+    return;
+  }
+  if (profile.points < hints) {
+    ui.spinResult.textContent = 'Je hebt 1 Hint nodig om een vakje te onthullen.';
+    return;
+  }
+  const { x, y, letter } = shuffle(covered)[0];
+  state.revealed.push(`${x},${y}`);
+  profile.points -= hints;
   save();
   render();
-  ui.hintDialog.close();
+  playSound([440, 588]);
+  ui.spinResult.textContent = `De letter ${letter} is onthuld.`;
+}
+
+function closeSpin() {
+  ui.hintPanel.hidden = true;
+  if (spinAnimation) {
+    const finish = spinAnimation.onfinish;
+    spinAnimation.onfinish = null;
+    spinAnimation.cancel();
+    finish();
+  } else {
+    render();
+  }
 }
 
 ui.hint.addEventListener('click', () => {
-  if (pointer !== null || ui.hint.disabled) return;
-  ui.oneLetter.disabled = !coveredCells().length;
-  ui.clue.disabled = !clueCandidates().length || (state.clue && !state.solved.includes(state.clue));
-  ui.hintDialog.showModal();
-});
-
-ui.clue.addEventListener('click', () => {
-  if (ui.clue.disabled || !profile.points) return;
-  const entry = clueCandidates().sort((a, b) => b.cells.length - a.cells.length)[0];
-  if (!entry) return;
-  state.clue = entry.word;
-  useHint();
-  playSound([440, 588]);
-});
-
-ui.oneLetter.addEventListener('click', () => {
-  const covered = coveredCells();
-  if (!covered.length || !profile.points) return;
-  const { x, y, letter } = shuffle(covered)[0];
-  state.revealed.push(`${x},${y}`);
-  useHint();
-  playSound([440, 588]);
-  ui.status.textContent = `De letter ${letter} is onthuld.`;
-});
-
-function closeSpin() {
-  spinAnimation?.cancel();
-  spinAnimation = undefined;
-  ui.spinPanel.hidden = true;
-  render();
-}
-
-ui.openSpin.addEventListener('click', () => {
   if (pointer !== null) return;
+  if (!ui.hintPanel.hidden) {
+    ui.closeSpin.click();
+    return;
+  }
   selection = [];
-  ui.spinPanel.hidden = false;
+  ui.hintPanel.hidden = false;
+  ui.discWrap.hidden = true;
   ui.hintDisc.style.removeProperty('transform');
-  ui.spinResult.textContent = 'Win een letter op alle bijbehorende vakjes, of laat een woord invullen.';
+  ui.spinResult.textContent = '';
+  renderHintOptions();
   render();
   ui.closeSpin.focus();
 });
 
 ui.closeSpin.addEventListener('click', () => {
   closeSpin();
-  (ui.next.hidden ? ui.openSpin : ui.next).focus();
+  (ui.next.hidden ? ui.hint : ui.next).focus();
 });
-ui.spinPanel.addEventListener('keydown', (event) => {
+ui.hintPanel.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') ui.closeSpin.click();
 });
 
-function spin(kind, cost) {
-  if (spinAnimation || ui.spinPanel.hidden) return;
+function spin({ id, chance, hints, coins = 0 }) {
   const covered = coveredCells();
   const letters = [...new Set(state.puzzle.rack)].filter((letter) => covered.some((cell) => cell.letter === letter));
   const words = state.puzzle.words.filter(({ word }) => !state.solved.includes(word));
-  const candidates = kind === 'letter' ? letters : words;
+  const isLetter = id === 'spinLetter';
+  const candidates = isLetter ? letters : words;
   if (!candidates.length) {
-    ui.spinResult.textContent = kind === 'letter' && words.length ? 'Alle letters zijn al zichtbaar.' : 'Puzzel opgelost!';
+    ui.spinResult.textContent = isLetter && words.length ? 'Alle letters zijn al zichtbaar.' : 'Puzzel opgelost!';
     return;
   }
-  if (profile.coins < cost) {
-    ui.spinResult.textContent = `Je hebt nog ${cost - profile.coins} munten nodig voor deze draai.`;
+  if (profile.points < hints || profile.coins < coins) {
+    ui.spinResult.textContent = `Je hebt ${hints} Hints${coins ? ` en ${coins} Munten` : ''} nodig voor deze draai.`;
     return;
   }
-  profile.coins -= cost;
-  const cycle = profile.spinCycle ?? { attempt: 0, winner: Math.floor(Math.random() * 3) };
-  const won = cycle.attempt === cycle.winner;
-  profile.spinCycle = ++cycle.attempt === 3 ? null : cycle;
+  profile.points -= hints;
+  profile.coins -= coins;
+  const won = Math.random() < chance;
   const prize = won ? shuffle(candidates)[0] : null;
   let word;
+  let completed = false;
   let result = 'Rood. Deze keer heb je niets gewonnen.';
-  if (prize && kind === 'letter') {
+  if (won && id === 'spinPuzzle') {
+    for (const { word } of words) solveWord(word);
+    completed = true;
+    result = 'Gewonnen! De hele puzzel is ingevuld.';
+  } else if (prize && isLetter) {
     const revealed = covered.filter(({ letter }) => letter === prize);
     state.revealed.push(...revealed.map(({ x, y }) => `${x},${y}`));
     result = `De letter ${prize} is onthuld op ${revealed.length} ${revealed.length === 1 ? 'vakje' : 'vakjes'}.`;
   } else if (prize) {
     word = prize.word;
     const { complete } = solveWord(word);
+    completed = complete;
     result = complete ? `${word} is ingevuld. Puzzel opgelost!` : `${word} is ingevuld!`;
   }
   save();
-  ui.spinBalance.textContent = profile.coins;
+  ui.points.textContent = profile.points;
+  ui.coins.textContent = profile.coins;
+  ui.discWrap.hidden = false;
   ui.spinResult.textContent = 'Het wiel draait…';
 
-  // The green sector spans 120° around the top of the disc.
-  const offset = won ? -48 + Math.random() * 96 : 72 + Math.random() * 216;
+  const winAngle = 360 * chance;
+  const half = winAngle / 2;
+  ui.hintDisc.style.setProperty('--wheel-start', `${-half}deg`);
+  ui.hintDisc.style.setProperty('--wheel-win', `${winAngle}deg`);
+  const offset = won ? -half + 6 + Math.random() * (winAngle - 12) : half + 6 + Math.random() * (348 - winAngle);
   const transform = 'rotate(' + (1440 + offset) + 'deg)';
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   playSound([262, 294, 330, 392], 0.03);
@@ -427,12 +467,27 @@ function spin(kind, cost) {
     ui.hintDisc.style.transform = transform;
     render(word);
     ui.spinResult.textContent = result;
+    if (completed) {
+      flyReward(state.earnedCoins, ui.gameCoinIcon);
+      flyReward(1, ui.hint.firstElementChild);
+    }
     playSound(won ? [392, 523, 659] : [294, 220], 0.035);
   };
 }
 
-ui.spinLetter.addEventListener('click', () => spin('letter', 10));
-ui.spinWord.addEventListener('click', () => spin('word', 15));
+for (const option of hintOptions) {
+  ui[option.id].addEventListener('click', () => {
+    if (spinAnimation) return;
+    if (!option.cost || profile.ownedHints.includes(option.id)) {
+      if (option.chance) spin(option);
+      else revealOneCell(option);
+      return;
+    }
+    buyHintOption(option, ui.spinResult);
+    renderHintOptions();
+    ui.coins.textContent = profile.coins;
+  });
+}
 ui.next.addEventListener('click', () => {
   try {
     openPuzzle(state.round + 1);
@@ -452,6 +507,21 @@ function renderHome() {
 
 function renderShop() {
   ui.shopBalance.textContent = `Saldo · ${profile.coins} munten`;
+  ui.shopHints.replaceChildren(...hintOptions.filter(({ cost }) => cost).map((option) => {
+    const button = document.createElement('button');
+    const owned = profile.ownedHints.includes(option.id);
+    button.type = 'button';
+    button.className = 'balance';
+    button.disabled = owned;
+    button.textContent = `${option.name} · ${owned ? 'Vrijgespeeld' : `${option.cost} munten`}`;
+    button.addEventListener('click', () => {
+      buyHintOption(option, ui.shopStatus);
+      renderHome();
+      renderShop();
+      (ui.shopHints.querySelector('button:not(:disabled)') ?? ui.themes.firstElementChild).focus();
+    });
+    return button;
+  }));
   ui.themes.replaceChildren(...themes.map(({ id, name, cost }) => {
     const active = document.documentElement.dataset.theme === id;
     const owned = profile.ownedThemes.includes(id);
@@ -492,6 +562,30 @@ ui.openShop.addEventListener('click', () => {
   ui.shopDialog.showModal();
 });
 
+ui.buyHint.addEventListener('click', () => {
+  if (profile.coins < hintPrice) {
+    ui.shopStatus.textContent = `Je hebt nog ${hintPrice - profile.coins} Munten nodig.`;
+    return;
+  }
+  profile.coins -= hintPrice;
+  profile.points++;
+  save();
+  renderHome();
+  renderShop();
+  ui.shopStatus.textContent = `1 Hint gekocht. Je hebt nu ${profile.points} Hints.`;
+});
+
+ui.openGuide.addEventListener('click', () => {
+  ui.home.hidden = true;
+  ui.guide.hidden = false;
+  ui.closeGuide.focus();
+});
+ui.closeGuide.addEventListener('click', () => {
+  ui.guide.hidden = true;
+  ui.home.hidden = false;
+  ui.openGuide.focus();
+});
+
 ui.levels.addEventListener('change', (event) => {
   profile.level = event.target.value;
   save();
@@ -499,7 +593,7 @@ ui.levels.addEventListener('change', (event) => {
 });
 
 ui.backHome.addEventListener('click', () => {
-  if (!ui.spinPanel.hidden) closeSpin();
+  if (!ui.hintPanel.hidden) closeSpin();
   selection = [];
   ui.game.hidden = true;
   ui.home.hidden = false;
@@ -552,7 +646,7 @@ try {
     coins: saved?.coins ?? 0,
     level: levels.includes(saved?.level) ? saved.level : 'easy',
     games: saved?.games ?? (saved?.puzzle ? { easy: saved } : {}),
-    spinCycle: saved?.spinCycle,
+    ownedHints: hintOptions.filter(({ id }) => saved?.ownedHints?.includes(id)).map(({ id }) => id),
     ownedThemes: ['classic', ...themes.filter(({ id, cost }) => cost && saved?.ownedThemes?.includes(id)).map(({ id }) => id)],
     theme: saved?.theme,
   };

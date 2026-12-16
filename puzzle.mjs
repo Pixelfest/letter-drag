@@ -175,6 +175,15 @@ function layout(seed, candidates, target, special, advanced, recentWords) {
   return { cells: [...grid.values()], words, starter, starterCrossings, seedCrossings, repeated };
 }
 
+export function generateSeasonalPuzzle(dictionary, seed, commonWords) {
+  const candidates = candidatesFor(seed, dictionary.groups, 3).filter((word) => word !== seed);
+  const uncommon = new Map(candidates.filter((word) => !commonWords.has(word)).map((word) => [word, 1]));
+  const result = layout(seed, candidates, 7, false, new Set(), uncommon);
+  if (!result) throw new Error(`Geen passend bord voor ${seed}.`);
+  const { cells, words, starter } = result;
+  return { cells, words, starter, seed, rack: shuffle(seed) };
+}
+
 export function generatePuzzle(dictionary, round, previousSeed, random = Math.random, history = []) {
   const maxRackSize = round <= 10 ? 6 : round <= 20 ? 7 : 8;
   const minLength = round % 3 === 0 ? 4 : 3;

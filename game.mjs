@@ -1,12 +1,18 @@
-import { generatePuzzle, hasAccent, readWords, readDictionary, shuffle } from './puzzle.mjs';
+import { generatePuzzle, generateSeasonalPuzzle, hasAccent, readWords, readDictionary, shuffle } from './puzzle.mjs';
 import { clues } from './clues.mjs';
-import { themes } from './shop.mjs';
+import { collectionPrice, collections, themes, tileStyles, wheelStyles } from './shop.mjs';
 
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map((element) => [element.id, element]));
 const saveKey = 'letterronde-v1';
 const maxBonusWords = 3;
 const levels = ['easy', 'medium', 'hard'];
 const dictionaries = new Map();
+const collectionDictionaries = new Map();
+const styleGroups = [
+  { catalog: themes, target: ui.themes, key: 'theme' },
+  { catalog: wheelStyles, target: ui.wheelStyles, key: 'wheelStyle' },
+  { catalog: tileStyles, target: ui.tileStyles, key: 'tileStyle' },
+];
 let profile;
 let audio;
 let bonusWords;
@@ -146,7 +152,7 @@ function render(justSolved, justRevealed) {
     return cell;
   }));
   const complete = state.solved.length === words.length;
-  ui.round.textContent = `#${state.round}`;
+  ui.round.textContent = state.seasonal ?? `#${state.round}`;
   ui.progress.textContent = `${state.solved.length}/${words.length}`;
   ui.progress.setAttribute('aria-label', `${state.solved.length} van ${words.length} woorden`);
   ui.points.textContent = profile.points;
@@ -157,8 +163,11 @@ function render(justSolved, justRevealed) {
   ui.feedback.hidden = !ui.hintPanel.hidden;
   ui.wheel.hidden = complete;
   ui.next.hidden = !complete;
+  ui.next.textContent = state.seasonal ? 'Naar speciale puzzels' : 'Volgende puzzel';
   ui.status.textContent = complete ? 'Puzzel opgelost!' : '';
-  if (complete && state.earnedCoins) {
+  if (complete && state.seasonal) {
+    ui.status.textContent += ' +1 Hint';
+  } else if (complete && state.earnedCoins) {
     const unit = state.earnedCoins === 1 ? 'munt' : 'munten';
     ui.status.textContent += ` +${state.earnedCoins} ${unit} · +1 Hint`;
   }
@@ -217,7 +226,7 @@ function solveWord(word, guessed = false) {
   state.solved.push(word);
   const complete = state.solved.length === state.puzzle.words.length;
   if (complete) {
-    state.earnedCoins = state.round % 5 === 0 ? 6 : 1;
+    state.earnedCoins = state.seasonal ? 0 : state.round % 5 === 0 ? 6 : 1;
     profile.points++;
     profile.coins += state.earnedCoins;
   }
@@ -243,7 +252,9 @@ function submit() {
     else ui.status.textContent = starterBonus ? 'Startwoord gevonden! +1 munt' : word + ' is goed!';
   } else if (state.bonus.includes(word)) {
     ui.status.textContent = word + ' heb je al als bonuswoord gevonden.';
-  } else if (bonusWords.has(word) || dictionaries.get(profile.level).words.has(word)) {
+  } else if (bonusWords.has(word) || (state.seasonal
+    ? collectionDictionaries.get(state.collectionId) ?? dictionaries.get('hard')
+    : dictionaries.get(profile.level)).words.has(word)) {
     const rewarded = state.bonus.length < maxBonusWords;
     state.bonus.push(word);
     if (rewarded) profile.points++;
@@ -490,6 +501,11 @@ ui.claimLetters.addEventListener('click', () => {
 });
 
 ui.next.addEventListener('click', () => {
+  if (state.seasonal) {
+    ui.backHome.click();
+    ui.openCollections.click();
+    return;
+  }
   try {
     openPuzzle(state.round + 1);
     ui.backHome.focus();
@@ -508,39 +524,133 @@ function renderHome() {
 
 function renderShop() {
   ui.shopBalance.textContent = `Saldo · ${profile.coins} munten`;
-  ui.themes.replaceChildren(...themes.map(({ id, name, cost }) => {
-    const active = document.documentElement.dataset.theme === id;
-    const owned = profile.ownedThemes.includes(id);
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'theme-option balance';
-    button.dataset.palette = id;
-    const label = document.createElement('strong');
-    label.textContent = name;
-    const action = document.createElement('span');
-    action.textContent = active ? 'In gebruik' : owned ? 'Gebruiken' : `Kopen · ${cost} munten`;
-    button.append(label, action);
-    button.setAttribute('aria-pressed', active);
-    button.addEventListener('click', () => {
-      if (!owned) {
-        if (profile.coins < cost) {
-          ui.shopStatus.textContent = `Je hebt nog ${cost - profile.coins} munten nodig voor ${name}.`;
-          return;
-        }
-        profile.coins -= cost;
-        profile.ownedThemes.push(id);
+  for (const { catalog, target, key } of styleGroups) {
+    target.replaceChildren(...catalog.map((item) => styleButton(item, target, key)));
+  }
+}
+
+function styleButton({ id, name, cost }, target, key) {
+  const active = document.documentElement.dataset[key] === id;
+  const owned = profile.styles[key].owned.includes(id);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = key === 'theme' ? 'theme-option balance' : 'style-option balance';
+  if (key === 'theme') button.dataset.palette = id;
+  else button.dataset[key] = id;
+  const label = document.createElement('strong');
+  label.textContent = name;
+  const action = document.createElement('span');
+  action.textContent = active ? 'In gebruik' : owned ? 'Gebruiken' : `Kopen · ${cost} munten`;
+  button.append(label, action);
+  button.setAttribute('aria-pressed', active);
+  button.addEventListener('click', () => {
+    if (!owned) {
+      if (profile.coins < cost) {
+        ui.shopStatus.textContent = `Je hebt nog ${cost - profile.coins} munten nodig voor ${name}.`;
+        return;
       }
-      profile.theme = id;
-      document.documentElement.dataset.theme = id;
-      save();
-      renderHome();
-      renderShop();
-      ui.themes.querySelector('[aria-pressed="true"]').focus();
-      ui.shopStatus.textContent = `${name} is ingesteld.`;
-    });
-    return button;
+      profile.coins -= cost;
+      profile.styles[key].owned.push(id);
+    }
+    profile.styles[key].active = id;
+    document.documentElement.dataset[key] = id;
+    save();
+    renderHome();
+    renderShop();
+    target.querySelector('[aria-pressed="true"]').focus();
+    ui.shopStatus.textContent = `${name} is ingesteld.`;
+  });
+  return button;
+}
+
+function playSeasonal(collection, seed, index) {
+  if (!profile.seasonalGames[seed]) {
+    const puzzle = generateSeasonalPuzzle(collectionDictionaries.get(collection.id), seed, dictionaries.get('easy').words);
+    profile.seasonalGames[seed] = {
+      seasonal: collection.name + ' ' + (index + 1), collectionId: collection.id,
+      puzzle, solved: [], revealed: [], bonus: [], starterEligible: false,
+    };
+    save();
+  }
+  state = profile.seasonalGames[seed];
+  selection = [];
+  render();
+  ui.collectionsDialog.close();
+  ui.home.hidden = true;
+  ui.game.hidden = false;
+  ui.backHome.focus();
+}
+
+function buyPuzzles(seeds, price) {
+  if (profile.coins < price) {
+    ui.collectionsStatus.textContent = `Je hebt nog ${price - profile.coins} Munten nodig.`;
+    return false;
+  }
+  profile.coins -= price;
+  profile.ownedPuzzles.push(...seeds);
+  save();
+  renderHome();
+  return true;
+}
+
+function collectionButton(label, action) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'balance';
+  button.textContent = label;
+  button.addEventListener('click', action);
+  return button;
+}
+
+function renderCollections() {
+  ui.collectionsBalance.textContent = `Saldo · ${profile.coins} Munten`;
+  ui.collectionsList.replaceChildren(...collections.map((collection) => {
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = collection.name + ' · ' + collection.seeds.length + ' puzzels';
+    const list = document.createElement('div');
+    list.className = 'shop-list';
+    details.append(summary, list);
+
+    function renderCollection() {
+      const missing = collection.seeds.filter((seed) => !profile.ownedPuzzles.includes(seed));
+      const price = Math.max(0, collectionPrice - (collection.seeds.length - missing.length));
+      list.replaceChildren();
+      if (missing.length) {
+        list.append(collectionButton(price ? `Koop collectie · ${price} ${price === 1 ? 'Munt' : 'Munten'}` : 'Maak collectie compleet', () => {
+          if (!buyPuzzles(missing, price)) return;
+          ui.collectionsStatus.textContent = collection.name + ' is vrijgespeeld.';
+          ui.collectionsBalance.textContent = `Saldo · ${profile.coins} Munten`;
+          renderCollection();
+          list.firstElementChild.focus();
+        }));
+      }
+      collection.seeds.forEach((seed, index) => {
+        const owned = profile.ownedPuzzles.includes(seed);
+        const progress = profile.seasonalGames[seed];
+        const complete = progress && progress.solved.length === progress.puzzle.words.length;
+        const label = complete ? 'Bekijk' : progress ? 'Verdergaan' : owned ? 'Spelen' : 'Koop · 1 Munt';
+        list.append(collectionButton(`Puzzel ${index + 1} · ${label}`, () => {
+          if (!owned && !buyPuzzles([seed], 1)) return;
+          if (!owned) {
+            ui.collectionsBalance.textContent = `Saldo · ${profile.coins} Munten`;
+            renderCollection();
+          }
+          playSeasonal(collection, seed, index);
+        }));
+      });
+    }
+
+    renderCollection();
+    return details;
   }));
 }
+
+ui.openCollections.addEventListener('click', () => {
+  renderCollections();
+  ui.collectionsStatus.textContent = '';
+  ui.collectionsDialog.showModal();
+});
 
 ui.openShop.addEventListener('click', () => {
   renderShop();
@@ -619,11 +729,18 @@ try {
     coins: saved?.coins ?? 0,
     level: levels.includes(saved?.level) ? saved.level : 'easy',
     games: saved?.games ?? (saved?.puzzle ? { easy: saved } : {}),
-    ownedThemes: ['classic', ...themes.filter(({ id, cost }) => cost && saved?.ownedThemes?.includes(id)).map(({ id }) => id)],
-    theme: saved?.theme,
+    styles: {},
+    ownedPuzzles: [...new Set(saved?.ownedPuzzles ?? [])],
+    seasonalGames: saved?.seasonalGames ?? {},
   };
+  for (const { catalog, key } of styleGroups) {
+    const previous = saved?.styles?.[key] ?? (key === 'theme' ? { owned: saved?.ownedThemes, active: saved?.theme } : {});
+    const owned = catalog.filter(({ id, cost }) => !cost || previous.owned?.includes(id)).map(({ id }) => id);
+    const active = owned.includes(previous.active) ? previous.active : 'classic';
+    profile.styles[key] = { owned, active };
+    document.documentElement.dataset[key] = active;
+  }
   renderHome();
-  document.documentElement.dataset.theme = profile.ownedThemes.includes(profile.theme) ? profile.theme : 'classic';
   const [source, bonusSource] = await Promise.all([
     loadWordList('./files/Niveaus.txt'),
     loadWordList('./files/Bonuswoorden.txt'),
@@ -634,9 +751,16 @@ try {
     const end = index + 2;
     dictionaries.set(level, readDictionary(sections.slice(0, end).join('\n'), index ? sections[end - 1] : ''));
   });
+  const fullWordList = sections.join('\n');
+  for (const { id, seeds, words } of collections) {
+    collectionDictionaries.set(id, words
+      ? readDictionary([fullWordList, ...seeds, ...words].join('\n'))
+      : dictionaries.get('hard'));
+  }
   bonusWords = readWords(bonusSource);
   ui.levels.disabled = false;
   ui.start.disabled = false;
+  ui.openCollections.disabled = false;
   ui.homeStatus.textContent = '';
 } catch (error) {
   console.error(error);

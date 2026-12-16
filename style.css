@@ -113,7 +113,7 @@ button:disabled { opacity: .48; cursor: default; }
   height: 2rem;
   font: 700 1.65rem/.85 var(--display-font);
 }
-#round { font-weight: 750; font-variant-numeric: tabular-nums; }
+#round { font-weight: 750; font-variant-numeric: tabular-nums; font-size: .85rem; text-align: center; }
 #progress { justify-self: end; font-size: .8rem; color: var(--muted); }
 .starter-label { color: var(--starter); }
 .centerpiece-label { color: var(--centerpiece); }
@@ -334,7 +334,7 @@ main.home {
 footer { font-size: .8rem; color: var(--muted); }
 footer a { color: inherit; }
 
-#shopDialog {
+#shopDialog, #collectionsDialog {
   width: min(23rem, calc(100% - 2rem));
   padding: 1.25rem;
   border: 1px solid var(--line);
@@ -342,8 +342,8 @@ footer a { color: inherit; }
   background: var(--surface);
   color: inherit;
 }
-#shopDialog::backdrop { background: var(--backdrop); }
-#shopTitle { margin: 0 2.2rem .55rem 0; font: 800 1.5rem var(--display-font); }
+#shopDialog::backdrop, #collectionsDialog::backdrop { background: var(--backdrop); }
+#shopTitle, #collectionsTitle { margin: 0 2.2rem .55rem 0; font: 800 1.5rem var(--display-font); }
 .close-shop {
   position: absolute;
   top: .7rem;
@@ -424,7 +424,10 @@ footer a { color: inherit; }
 #closeSpin { font-size: 1.15rem; }
 #spinResult { font-size: .78rem; }
 #spinResult:empty { display: none; }
-#themes { display: grid; gap: .35rem; margin-block: .6rem; }
+#themes, .shop-list { display: grid; gap: .35rem; margin-block: .6rem; }
+#shopDialog h3 { margin: .85rem 0 0; }
+#collectionsList details { border-top: 1px solid var(--line); padding-block: .55rem; }
+#collectionsList summary { cursor: pointer; font-weight: 700; }
 .reward-flight {
   position: fixed;
   top: -.5rem;
@@ -432,8 +435,8 @@ footer a { color: inherit; }
   z-index: 5;
   pointer-events: none;
 }
-#shopStatus { font-size: .85rem; }
-.theme-option.balance { width: 100%; text-align: left; justify-content: space-between; gap: .4rem; }
+#shopStatus, #collectionsStatus { font-size: .85rem; }
+.theme-option.balance, .style-option.balance { width: 100%; text-align: left; justify-content: space-between; gap: .4rem; }
 .theme-option::before {
   content: '';
   width: 1rem;
@@ -442,12 +445,43 @@ footer a { color: inherit; }
   border-radius: 50%;
   background: linear-gradient(135deg, var(--accent, #214e3c) 50%, var(--secondary, #b8cdbb) 50%);
 }
-.theme-option strong { margin-right: auto; }
+.theme-option strong, .style-option strong { margin-right: auto; }
+.style-option::before {
+  content: '';
+  width: 1.25rem;
+  aspect-ratio: 1;
+  flex: none;
+  background: var(--wheel);
+  border: 1px solid var(--trail);
+}
+.style-option[data-wheel-style]::before { border-radius: 50%; }
+.style-option[data-tile-style]::before { border-radius: .2rem; }
+:root[data-wheel-style="rings"] .wheel, .style-option[data-wheel-style="rings"]::before {
+  box-shadow: inset 0 0 0 .11rem var(--trail), inset 0 0 0 .26rem var(--surface), inset 0 0 0 .33rem var(--trail);
+}
+:root[data-wheel-style="petals"] .wheel, .style-option[data-wheel-style="petals"]::before {
+  border-radius: 33% 48% 33% 48%;
+  background: repeating-conic-gradient(var(--wheel) 0deg 30deg, var(--mix) 30deg 60deg);
+}
+:root[data-wheel-style="octagon"] .wheel, .style-option[data-wheel-style="octagon"]::before {
+  border-radius: 0;
+  clip-path: polygon(29% 0, 71% 0, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0 71%, 0 29%);
+}
+:root[data-tile-style="rounded"] .cell, .style-option[data-tile-style="rounded"]::before { border-radius: 36%; }
+:root[data-tile-style="beveled"] .cell, .style-option[data-tile-style="beveled"]::before {
+  border-width: 2px;
+  border-style: outset;
+}
+:root[data-tile-style="double"] .cell, .style-option[data-tile-style="double"]::before {
+  outline: 1px solid var(--tile-line);
+  outline-offset: -3px;
+}
 [data-theme="sorbet"], [data-palette="sorbet"] { --accent: #c43a79; --secondary: #ff9a76; }
 [data-theme="lagoon"], [data-palette="lagoon"] { --accent: #087e9d; --secondary: #32c3bd; }
 [data-theme="kingsday"], [data-palette="kingsday"] { --accent: #e7650e; --secondary: #406cb7; }
 [data-theme="halloween"], [data-palette="halloween"] { --accent: #7045a2; --secondary: #f39439; }
 [data-theme="christmas"], [data-palette="christmas"] { --accent: #b6334a; --secondary: #4aa777; }
+[data-theme="beer"], [data-palette="beer"] { --accent: #ac640e; --secondary: #f0bf50; }
 :root[data-theme]:not([data-theme="classic"]) {
   --background: light-dark(color-mix(in srgb, var(--accent) 10%, #fff8f1), color-mix(in srgb, var(--accent) 25%, #100e19));
   --surface: light-dark(color-mix(in srgb, var(--secondary) 8%, white), color-mix(in srgb, var(--accent) 22%, #1a1923));

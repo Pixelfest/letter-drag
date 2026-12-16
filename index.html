@@ -33,7 +33,8 @@
             <span class="balance"><i class="hint-icon" aria-hidden="true"></i><span id="homePoints">3</span> Hints</span>
             <span class="balance"><i class="coin-icon" aria-hidden="true"></i><span id="homeCoins">0</span> Munten</span>
           </div>
-          <button id="openShop" type="button" class="balance">Themawinkel</button>
+          <button id="openShop" type="button" class="balance">Munten uitgeven</button>
+          <button id="openCollections" type="button" class="balance" disabled>Speciale puzzels</button>
         </div>
       </section>
       <footer><a href="./Licenties.md">Licentie</a></footer>
@@ -60,7 +61,7 @@
         <li><strong>Verdubbelen</strong> begint met één gratis draai per puzzel voor twee vakjes. Na winst kies je tussen invullen en opnieuw draaien voor 1 Hint. Elke draai heeft 50% kans op winst. Bij verlies vervallen de gewonnen vakjes.</li>
         <li><strong>Woord</strong> kost 2 Hints en geeft 1 op 3 kans dat een open woord wordt ingevuld.</li>
       </ul>
-      <p>Met Munten koop je thema’s in de themawinkel.</p>
+      <p>Met Munten koop je thema’s, letterwielen en tegelstijlen. Bij Speciale puzzels koop je een puzzel voor 1 Munt of een collectie voor 3 Munten. Een afgeronde speciale puzzel levert 1 Hint op.</p>
     </main>
     <main id="game" hidden>
       <section class="puzzle" aria-labelledby="puzzle-title">
@@ -119,11 +120,23 @@
       </section>
     </main>
     <dialog id="shopDialog" aria-labelledby="shopTitle">
-      <h2 id="shopTitle">Themawinkel</h2>
+      <h2 id="shopTitle">Munten uitgeven</h2>
       <form method="dialog"><button type="submit" class="close-shop" aria-label="Sluiten" autofocus>×</button></form>
       <p id="shopBalance"></p>
       <p id="shopStatus" role="status"></p>
+      <h3>Thema’s</h3>
       <div id="themes"></div>
+      <h3>Letterwielen</h3>
+      <div id="wheelStyles" class="shop-list"></div>
+      <h3>Tegelstijlen</h3>
+      <div id="tileStyles" class="shop-list"></div>
+    </dialog>
+    <dialog id="collectionsDialog" aria-labelledby="collectionsTitle">
+      <h2 id="collectionsTitle">Speciale puzzels</h2>
+      <form method="dialog"><button type="submit" class="close-shop" aria-label="Sluiten" autofocus>×</button></form>
+      <p id="collectionsBalance"></p>
+      <p id="collectionsStatus" role="status"></p>
+      <div id="collectionsList"></div>
     </dialog>
   </body>
 </html>

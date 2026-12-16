@@ -3,6 +3,8 @@
 !server.mjs
 !game.mjs
 !puzzle.mjs
+!clues.mjs
+!shop.mjs
 !index.html
 !style.css
 !manifest.webmanifest
@@ -13,3 +15,4 @@ files/*
 !files/Bonuswoorden.txt
 !icons/
 !icons/*.png
+!icons/letterfest.svg

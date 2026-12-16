@@ -392,7 +392,16 @@ footer a { color: inherit; }
 .hint-disc span:first-child { top: 10%; }
 .hint-disc span:last-child { bottom: 10%; }
 .hint-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; }
+#hintChoices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .hint-actions button { min-height: 2.3rem; justify-content: center; white-space: normal; font-size: .75rem; }
+.revealed-letter { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .revealed-letter { animation: reveal-letter .42s cubic-bezier(.15, .75, .35, 1) both; }
+}
+@keyframes reveal-letter {
+  from { transform: scale(2.8); }
+  to { transform: scale(1); }
+}
 
 #activeClue { grid-row: 2; margin-top: .25rem; text-align: center; color: var(--muted); font-size: .8rem; }
 .cell.clue-cell { outline: 1px dashed var(--focus); outline-offset: -3px; }
@@ -415,9 +424,7 @@ footer a { color: inherit; }
 #closeSpin { font-size: 1.15rem; }
 #spinResult { font-size: .78rem; }
 #spinResult:empty { display: none; }
-#themes, #shopHints { display: grid; gap: .35rem; margin-block: .6rem; }
-#shopDialog h3 { margin: .75rem 0 .25rem; }
-#shopHints button { white-space: normal; text-align: left; }
+#themes { display: grid; gap: .35rem; margin-block: .6rem; }
 .reward-flight {
   position: fixed;
   top: -.5rem;

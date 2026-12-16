@@ -33,7 +33,7 @@
             <span class="balance"><i class="hint-icon" aria-hidden="true"></i><span id="homePoints">3</span> Hints</span>
             <span class="balance"><i class="coin-icon" aria-hidden="true"></i><span id="homeCoins">0</span> Munten</span>
           </div>
-          <button id="openShop" type="button" class="balance">Munten uitgeven</button>
+          <button id="openShop" type="button" class="balance">Themawinkel</button>
         </div>
       </section>
       <footer><a href="./Licenties.md">Licentie</a></footer>
@@ -55,8 +55,12 @@
         <li>De eerste drie bonuswoorden leveren elk 1 Hint op.</li>
       </ul>
       <h2>Hints gebruiken</h2>
-      <p>Tik op Hints tijdens het spelen. Voor 1 Hint onthul je één vakje. De twee wielopties speel je eenmalig vrij met Munten. Voor 2 Hints per draai heb je 1 op 3 kans op een woord of 1 op 5 kans op alle vakjes van één letter, afhankelijk van je keuze. In de winkel kun je 1 Hint kopen voor 2 Munten.</p>
-      <p>Puzzel oplossen speel je vrij voor 20 Munten. Elke poging kost 10 Hints en 5 Munten en heeft 50% kans op succes.</p>
+      <ul>
+        <li><strong>1 letter</strong> onthult direct één vakje voor 1 Hint.</li>
+        <li><strong>Verdubbelen</strong> begint met één gratis draai per puzzel voor twee vakjes. Na winst kies je tussen invullen en opnieuw draaien voor 1 Hint. Elke draai heeft 50% kans op winst. Bij verlies vervallen de gewonnen vakjes.</li>
+        <li><strong>Woord</strong> kost 2 Hints en geeft 1 op 3 kans dat een open woord wordt ingevuld.</li>
+      </ul>
+      <p>Met Munten koop je thema’s in de themawinkel.</p>
     </main>
     <main id="game" hidden>
       <section class="puzzle" aria-labelledby="puzzle-title">
@@ -102,24 +106,23 @@
             <div id="hintDisc" class="hint-disc"><span>✓</span><span>×</span></div>
           </div>
           <p id="spinResult" role="status"></p>
-          <div class="hint-actions">
-            <button type="button" id="oneLetter" class="balance"></button>
-            <button type="button" id="spinLetter" class="balance"></button>
-            <button type="button" id="spinWord" class="balance"></button>
+          <div id="hintChoices" class="hint-actions">
+            <button type="button" id="oneLetter" class="balance">1 letter <i class="hint-icon" aria-hidden="true"></i> 1</button>
+            <button type="button" id="doubleStart" class="balance">Verdubbelen</button>
+            <button type="button" id="spinWord" class="balance">Woord <i class="hint-icon" aria-hidden="true"></i> 2</button>
           </div>
-          <button type="button" id="spinPuzzle" class="balance"></button>
+          <div id="doubleChoices" class="hint-actions" hidden>
+            <button type="button" id="claimLetters" class="balance">Invullen</button>
+            <button type="button" id="doubleAgain" class="balance">Verdubbelen <i class="hint-icon" aria-hidden="true"></i> 1</button>
+          </div>
         </section>
       </section>
     </main>
     <dialog id="shopDialog" aria-labelledby="shopTitle">
-      <h2 id="shopTitle">Munten uitgeven</h2>
+      <h2 id="shopTitle">Themawinkel</h2>
       <form method="dialog"><button type="submit" class="close-shop" aria-label="Sluiten" autofocus>×</button></form>
       <p id="shopBalance"></p>
       <p id="shopStatus" role="status"></p>
-      <h3>Hints</h3>
-      <button id="buyHint" type="button" class="balance">Koop 1 Hint · 2 Munten</button>
-      <div id="shopHints"></div>
-      <h3>Thema’s</h3>
       <div id="themes"></div>
     </dialog>
   </body>

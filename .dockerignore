@@ -13,6 +13,8 @@
 files/*
 !files/Niveaus.txt
 !files/Bonuswoorden.txt
+!files/SpecialeWoorden.txt
+!files/SpecialePuzzels.json
 !icons/
 !icons/*.png
 !icons/letterfest.svg

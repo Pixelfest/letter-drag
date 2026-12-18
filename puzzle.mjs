@@ -36,6 +36,24 @@ export function readDictionary(source, advancedSource = '') {
   return { words, groups, seeds, advanced };
 }
 
+export function readLevelSections(source) {
+  const sections = source.split(/^\[(?:A1|A2|B1|B2)\]\s*$/m).slice(1)
+    .map((part) => part.trim().split(/\s+/).join('\n'));
+  if (sections.length !== 4 || sections.some((section) => !section)) throw new Error('Ongeldige niveaulijst');
+  return sections;
+}
+
+export function readCollectionWords(source) {
+  const parts = source.trim().split(/^\[([a-z-]+)\]\s*$/m);
+  const collections = new Map();
+  for (let index = 1; index < parts.length; index += 2) {
+    collections.set(parts[index], readWords(parts[index + 1].trim().split(/\s+/).join('\n')));
+  }
+  return collections;
+}
+
+export const minimumWordLength = (round) => round % 4 === 0 ? 4 : 3;
+
 export function shuffle(items, random = Math.random) {
   const result = [...items];
   for (let i = result.length - 1; i > 0; i--) {
@@ -98,11 +116,11 @@ function newLetterCount(seed, previousSeed) {
   }).length;
 }
 
-function layout(seed, candidates, target, special, advanced, recentWords) {
+function layout(seed, candidates, target, special, advanced, recentWords, themed = new Set()) {
   const start = putWord(new Map(), seed, 0, 0, 0);
   let layouts = [{ grid: start.grid, words: [start.entry], crossings: 0, lengthDifference: 0,
     longerNeighbors: new Map(), starter: null, starterCrossings: 0, seedCrossings: 0,
-    hasAdvanced: advanced.has(seed), repeated: recentWords.get(seed) ?? 0 }];
+    hasAdvanced: advanced.has(seed), themedCount: Number(themed.has(seed)), repeated: recentWords.get(seed) ?? 0 }];
   for (let count = 1; count < target; count++) {
     const nextLayouts = new Map();
     for (const layout of layouts) {
@@ -155,6 +173,7 @@ function layout(seed, candidates, target, special, advanced, recentWords) {
               lengthDifference: lengthDifference + difference, area: width * height,
               longerNeighbors, starter, starterCrossings, seedCrossings,
               hasAdvanced: layout.hasAdvanced || advanced.has(word),
+              themedCount: layout.themedCount + Number(themed.has(word)),
               repeated: layout.repeated + (recentWords.get(word) ?? 0),
             });
           }
@@ -164,6 +183,8 @@ function layout(seed, candidates, target, special, advanced, recentWords) {
     if (!nextLayouts.size) break;
     layouts = [...nextLayouts.values()].sort((a, b) =>
       (special && Math.min(b.seedCrossings, 3) - Math.min(a.seedCrossings, 3)) ||
+      b.themedCount - a.themedCount ||
+      (themed.size && a.repeated - b.repeated) ||
       Number(b.hasAdvanced) - Number(a.hasAdvanced) ||
       Math.min(b.starterCrossings, 2) - Math.min(a.starterCrossings, 2) ||
       a.repeated - b.repeated ||
@@ -175,18 +196,51 @@ function layout(seed, candidates, target, special, advanced, recentWords) {
   return { cells: [...grid.values()], words, starter, starterCrossings, seedCrossings, repeated };
 }
 
-export function generateSeasonalPuzzle(dictionary, seed, commonWords) {
-  const candidates = candidatesFor(seed, dictionary.groups, 3).filter((word) => word !== seed);
-  const uncommon = new Map(candidates.filter((word) => !commonWords.has(word)).map((word) => [word, 1]));
-  const result = layout(seed, candidates, 7, false, new Set(), uncommon);
-  if (!result) throw new Error(`Geen passend bord voor ${seed}.`);
-  const { cells, words, starter } = result;
-  return { cells, words, starter, seed, rack: shuffle(seed) };
+export function generateCollection(dictionary, themed, commonWords, length = 10) {
+  const puzzles = [];
+  const usedWords = new Map();
+  const racks = rackSizes.flatMap((size) => dictionary.seeds.get(size)).map((seed) => ({
+    seed,
+    candidates: candidatesFor(seed, dictionary.groups, 3).filter((word) => word !== seed),
+  }));
+  for (let round = 1; round <= length; round++) {
+    const minLength = minimumWordLength(round);
+    const special = round % 5 === 0;
+    const ranked = racks
+      .filter(({ seed }) => puzzles.every((puzzle) =>
+        newLetterCount(seed, puzzle.seed) >= 2 && newLetterCount(puzzle.seed, seed) >= 2))
+      .map(({ seed, candidates }) => {
+        const eligible = candidates.filter((word) => word.length >= minLength);
+        const themeWords = [seed, ...eligible].filter((word) => themed.has(word));
+        const potential = themeWords.reduce((score, word) => score + (usedWords.has(word) ? 1 : 3), 0)
+          + (themed.has(seed) ? 2 : 0);
+        return { seed, eligible, potential };
+      })
+      .filter(({ eligible, potential }) => eligible.length >= minWords - 1 && potential)
+      .sort((a, b) => b.potential - a.potential || Number(themed.has(b.seed)) - Number(themed.has(a.seed)));
+    let best;
+    const penalties = new Map([...dictionary.words].map((word) =>
+      [word, (usedWords.get(word) ?? 0) * 3 + Number(!themed.has(word) && !commonWords.has(word))]));
+    for (const { seed, eligible } of ranked.slice(0, 18)) {
+      const candidates = eligible.filter((word) => themed.has(word) || commonWords.has(word));
+      const result = layout(seed, candidates.length >= 8 ? candidates : eligible, 7, special, new Set(), penalties, themed);
+      if (!result || (special && result.seedCrossings < 3)) continue;
+      const { cells, words } = result;
+      const score = words.reduce((total, { word }) =>
+        total + (themed.has(word) ? (usedWords.has(word) ? 3 : 7) : 0), 0)
+        + (themed.has(seed) ? 4 : 0) - result.repeated / 10;
+      if (!best || score > best.score) best = { score, puzzle: { cells, words, seed, centerpiece: special ? seed : null } };
+    }
+    if (!best) throw new Error(`Geen passende puzzel voor ronde ${round}.`);
+    puzzles.push(best.puzzle);
+    for (const { word } of best.puzzle.words) usedWords.set(word, (usedWords.get(word) ?? 0) + 1);
+  }
+  return puzzles;
 }
 
 export function generatePuzzle(dictionary, round, previousSeed, random = Math.random, history = []) {
   const maxRackSize = round <= 10 ? 6 : round <= 20 ? 7 : 8;
-  const minLength = round % 3 === 0 ? 4 : 3;
+  const minLength = minimumWordLength(round);
   const sizes = shuffle(rackSizes.filter((size) => size <= maxRackSize), random);
   const seeds = sizes.flatMap((size) => shuffle(dictionary.seeds.get(size)
     .filter((seed) => !previousSeed || newLetterCount(seed, previousSeed) >= 4), random));

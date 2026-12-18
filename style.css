@@ -264,77 +264,103 @@ button.balance:enabled:hover { background: var(--control-hover); }
 .game-wallet { padding-top: .2rem; }
 
 main.home {
-  min-height: 100dvh;
-  height: auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
 .home-card {
-  width: 100%;
   display: grid;
-  justify-items: center;
-  gap: .9rem;
-  padding: clamp(1rem, 6vw, 2rem);
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  gap: clamp(.35rem, 2dvh, .85rem);
+  padding: clamp(.55rem, 3vw, 1rem);
   border: 1px solid var(--line);
   border-radius: 1.25rem;
   background: var(--surface);
   box-shadow: 0 .7rem 2rem var(--card-shadow);
-  text-align: center;
 }
-.home-logo { border-radius: 1.4rem; box-shadow: 0 .35rem .85rem var(--raised-shadow); }
-.home-card h1 { font: 800 clamp(2.4rem, 9vw, 3.3rem)/1 var(--display-font); }
-.levels {
-  width: 100%;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: .3rem;
-  border: 0;
-  padding: 0;
-  margin: .25rem 0 0;
+.home-brand { display: flex; align-items: center; justify-content: center; gap: .65rem; }
+.home-logo { border-radius: .7rem; box-shadow: 0 .2rem .55rem var(--raised-shadow); }
+.home-card h1 { font: 800 clamp(1.9rem, 8vw, 2.45rem)/1 var(--display-font); }
+.home-puzzles {
+  grid-row: 4;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: .2rem;
+  scrollbar-gutter: stable;
 }
-.levels legend { margin-bottom: .35rem; padding: 0; font-weight: 700; }
-.levels label { cursor: pointer; display: grid; }
-.levels input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.levels label span {
-  display: grid;
-  align-content: center;
-  gap: .2rem;
-  min-height: 3.25rem;
-  padding: .35rem .05rem;
+.home-puzzles h2 { margin: 0 0 .4rem; font: 800 1.1rem var(--display-font); }
+.special-block {
+  margin-top: .65rem;
+  padding: .65rem;
   border: 1px solid var(--line);
-  border-radius: .55rem;
+  border-radius: .75rem;
   background: var(--background);
-  font-size: .86rem;
-  font-weight: 750;
 }
-.levels label small { font-size: .65rem; }
-.levels input:checked + span { background: var(--wheel); border-color: var(--trail); }
-.levels input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
-#start { width: 100%; min-height: 2.9rem; }
+#emptyCollections { font-size: .85rem; color: var(--muted); }
+.puzzle-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: .4rem;
+}
+.puzzle-tile {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  align-items: center;
+  gap: .4rem;
+  min-height: 3.3rem;
+  padding: .4rem .5rem;
+  border: 1px solid var(--control-line);
+  border-radius: .6rem;
+  background: var(--control);
+  text-align: left;
+}
+.puzzle-tile:enabled:hover { background: var(--control-hover); }
+.puzzle-tile.is-complete { background: var(--solved); opacity: 1; }
+.puzzle-tile strong, .puzzle-tile small { display: block; overflow-wrap: anywhere; }
+.puzzle-tile strong { font-size: .88rem; line-height: 1.15; }
+.puzzle-tile small { margin-top: .15rem; color: var(--muted); font-size: .73rem; }
+.tile-icon { text-align: center; color: var(--action); font-weight: 800; }
+#homeStatus { grid-row: 3; text-align: center; font-size: .85rem; }
 #homeStatus:empty { display: none; }
-.home-actions { display: grid; justify-items: center; gap: .55rem; width: 100%; border-top: 1px solid var(--line); padding-top: .8rem; }
-#guide {
+.home-actions {
+  --action-height: 2.15rem;
+  --action-gap: .35rem;
+  grid-row: 5;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(2 * var(--action-height) + var(--action-gap));
+  grid-template-rows: repeat(2, var(--action-height));
+  gap: var(--action-gap);
+  border-top: 1px solid var(--line);
+  padding-top: .45rem;
+}
+.home-actions button { justify-content: center; }
+#openSettings {
+  grid-area: 1 / 2 / span 2;
+  border-radius: .65rem;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+#guide, #settings {
   display: block;
   height: auto;
   padding: 1rem 1rem 2rem;
   line-height: 1.5;
 }
-#guide h1 { margin-top: .8rem; font-family: var(--display-font); }
+#guide h1, #settings h1 { margin-top: .8rem; font-family: var(--display-font); }
+.settings-actions, #resetForm { display: grid; gap: .5rem; margin-block: .7rem; }
+.settings-actions .balance {
+  min-height: 2.6rem;
+  border-color: var(--control-line);
+  background: var(--control);
+  color: inherit;
+  text-decoration: none;
+}
+#resetGroup { min-height: 2.6rem; padding: .4rem; font: inherit; color: inherit; background: var(--surface); }
 #guide h2 { margin: 1rem 0 .25rem; font-size: 1.1rem; }
 #guide ul { margin-block: .4rem; padding-left: 1.25rem; }
 #guide li + li { margin-top: .3rem; }
 .guide-example { display: flex; align-items: center; gap: 1rem; margin-block: .6rem; font-weight: 800; }
 .guide-tiles { display: flex; gap: .15rem; }
 .guide-tiles b { padding: .2rem .55rem; border-radius: .25rem; background: var(--solved); border: 1px solid var(--solved-line); }
-footer { font-size: .8rem; color: var(--muted); }
-footer a { color: inherit; }
-
-#shopDialog, #collectionsDialog {
+dialog {
   width: min(23rem, calc(100% - 2rem));
   padding: 1.25rem;
   border: 1px solid var(--line);
@@ -342,8 +368,8 @@ footer a { color: inherit; }
   background: var(--surface);
   color: inherit;
 }
-#shopDialog::backdrop, #collectionsDialog::backdrop { background: var(--backdrop); }
-#shopTitle, #collectionsTitle { margin: 0 2.2rem .55rem 0; font: 800 1.5rem var(--display-font); }
+dialog::backdrop { background: var(--backdrop); }
+dialog h2 { margin: 0 2.2rem .55rem 0; font: 800 1.5rem var(--display-font); }
 .close-shop {
   position: absolute;
   top: .7rem;
@@ -426,8 +452,7 @@ footer a { color: inherit; }
 #spinResult:empty { display: none; }
 #themes, .shop-list { display: grid; gap: .35rem; margin-block: .6rem; }
 #shopDialog h3 { margin: .85rem 0 0; }
-#collectionsList details { border-top: 1px solid var(--line); padding-block: .55rem; }
-#collectionsList summary { cursor: pointer; font-weight: 700; }
+#collectionsList { margin-top: .65rem; }
 .reward-flight {
   position: fixed;
   top: -.5rem;

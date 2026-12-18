@@ -1,0 +1,183 @@
+[christmas]
+advent altaar arreslee baard bal ballen bel bellen bomen boom bos cadeau
+cadeaus den dennen diner dis engel engelen ezel familie feest feestdag feesten
+fruit gans gebak gebed gebeden geluk geschenk geven gloed glorie goud groen
+haard heilige herberg herder herders hulde hulst ijs ijskoud ijzel jingle jozef
+kaars kaarsen kaas kalkoen kaneel kapel kerst kerstbal kerstbel kerstdag kerstman kerstmis
+klok klokken koek koeken koor krans kransen kribbe kruis licht lichten lichtjes
+lied liederen liedjes lint linten mantel maretak maria melk mirre mistel mus
+muts nacht nachten nachtmis noel noord noten notenmis pakje pakjes piek pieken
+pudding rendier rijmen rijp rood rudolf schaal schapen schenken sint slee sleeen
+sluier sneeuw spar sparren stal stallen ster sterren stralen strik strikken taart
+tak takken toetje vorst vrede vrienden warmte wensen wierook wijn winter wol
+wollen zang zegen zilver zingen
+
+[newyear]
+aftel aftellen appel appelbol avond ballen ballon beignet bel bellen belofte beste
+borrel borrelen bubbels confetti coupes dans dansen datum december diner drempel feest
+feestdag feesten fles flesje flessen fluit fontein gasten geluk gezellig gloed gloren
+goud groet groeten hapje herrie jaar jaardag jaargang jaartal januari keuken klapper
+klok klokken klokslag knal knallen knaller kurk lager lont lonten lucht midden
+moment muziek nacht nachten nieuw nieuwe nul olie oliebol oud oude oudejaar
+oudjaar pijl pijlen praal pret proost raket roken rook rotje rotjes schaal
+seconden slag slagen slinger slot ster sterren stok stokjes straat toast toost
+traditie trom trommel twaalf uren uur vlam vlammen vrienden vuur vuurpijl vuurpot
+vuurwerk wachten wafel warmte wens wensen winter winterse wissel wisselen zang zilver
+zingen
+
+[easter]
+altaar april avond bakken bel bellen bijbel bloem bloemen brood broodjes cake
+chocola christus dooier dooiers doop eierdop eieren eiermand eitje eitjes eiwit eiwitten
+enten ezel familie feest feestdag feesten fresco gebak gebed gebeden geel geit
+gemaal gezang graf gras graven groen haas hagel hart hazen hemel herder
+honing hooi hulde iris jezus jong jongen kaars kaarsen kapel kerk kerken
+kiem kiemen kievit kippen klok klokken klooster knol koor koren kruis kruisen
+kuiken kuikens lam lammeren lammetje lente lepel licht lied liederen maart mand
+manden mis missen mos narcis nest nesten nestje noten oven paas paasdag
+paasei paashaas paasklok paaslam paasmaan paasmand paasstol paastak paasvuur paasweek palm palmen
+pasen pastel preek rapen roeren roos rozen schaal schalen schapen scharrel schelp
+schil schillen seizoen stengel struik takje takjes takken tuin tuinen tulp tulpen
+vasten verf verstop verven vieren vijgen vogel vreugde vrijdag weide wit zaad
+zaden zang zaterdag zegen zoeken zondag zonlicht
+
+[kingsday]
+abdij alexia amalia april ariane axel baantje band bands banier bel bellen
+bord braderie brullen buiten buurt cadeau dagblad dans dansen decor deken delft
+dienaar dorp drinken entree eten familie fanfare feest feestdag feesten festijn fluit
+fris gasten gebak geel gejoel gejuich geluid gemaal gemalin gilde glans goud
+gracht grachten grap graven groep halm handel heisa hoed hoera hofbal hofdame
+hofnar hofstad holland hoorn huisband huizen jasje jeugd jubel justitie kaart kasteel
+kastelen kind kinderen kleden kleed koning koningen konings kosten kostuum kraam kramen
+krans kransen kronen kroon kroonbal kussen lachen lamp lawaai leiden lied liedjes
+lint linten lintje mantel markt markten massa meedoen meloen menigte museum muts
+muziek naam nassau natie nering optocht oranje oranjes orde orgel paleis paleizen
+parade parades park parkeren plein poffer praal praalrit prijs prins prinsen prinses
+reiger rijtoer rijtuig ring rood sabel sjerp sjerpen slagwerk snoep spel spelen
+spellen stad steden straat straten stroop taart tap tapijt tent tenten terrein
+toeter toeters tompouce toost traiteur trek trekking trom trommel trommen trompet tronen
+troon tulp tulpen uitdelen veiling versier vieren viool vlag vlaggen vlagstok vorst
+vrede vrij waard wafel wagen wagens wapen wapens wapper water willem wimpel
+winkel winnen zaklopen zingen zolder zon
+
+[halloween]
+angst angstig avond banvloek beest beesten bespook bezem bloed bloeden boeman bot
+botten brouwen brullen cape clown creepy crypte demon demonen deur deuren dodelijk
+doden donker dood doolhof draak draken drek duister duivel duivels dwaas dwalen
+eng feest feesten fobie geest geesten geestig geritsel gevaar gewaad gewond gif
+glimmen gloed gnomen gothic graf graveer graven grendel griezel griezels grim grimmig
+grot grotten hals hart heks heksen helm horror hout huilen huilende huiveren
+jaag jagen jager jagers janken kaars kaarsen kalebas kelder kelders kerker kerkers
+kerkhof ketel ketels keten kiezen klauw klauwen kloppen knarsen knekel knekels knoflook
+kostuum kreet kreten krijs laken lamp lampen ledemaat levende lichten lijk lijken
+lippen lucifer luguber maan mantel masker maskers messen mist monster monsters moord
+motten mummie mummies nacht nachten nagel nagels nevel offer oktober onguur onheil
+onrust ontzag orakel pakken paniek pijn pompoen potten praal prevelen rat ratten
+raven rilling ritueel rook rot rotten ruine runen schaduw schedel scheren schim
+schimmen schrik schrikt schrille schuilen slaak slaken slang sluier sluiers sluipen smeken
+snijden snoep snoepen snoepje spin spinnen spoken spook spookrit spookt sprong stank
+stenen sterven tanden toorts tover toveren toverij traan traktaat tranen trekken trillen
+trol trollen vacht valkuil vallen vampier vampiers vechten verband vermomd vloek vloeken
+vonken voodoo vrezen weerwolf wicht wild winden wrok zeis ziel zielen zombie
+zombies zwart zweren
+
+[beer]
+abdij ale amber amstel aroma aromas azijn barrel bergen bier bierbuik bieren
+bierglas bierpul bierton bitter bitters blond blonde bock bok borrel brand brouwen
+brouwer brouwers brouwsel brouwt bruin bruine bruis bruisen cafe cans cask chimay
+chouffe citroen collab craft dank donker dryhop dubbel dubbels duchesse duvel eiken
+emmer enzym esters filter fles flessen fruit fruity fust fusten gember gerst
+gersten gist gisten glas glazen gose graan granen grim grolsch heineken helder
+helles hevel honing hop hopbel hopgift hoppen hopveld hout ipa jaar jenever
+jopen karamel kelk kelken ketel ketels kiemen koelen koffie kolsch koper koren
+korrel kriek kroeg kroon kruid kruiden kuip kuipen kurk lager lageren lagers
+lambiek leffe lekken lepel limoen lindeman liter liters lokaal loog mais maischen
+malten marzen mashing melk mengen mengsel meter mild milde moer mout mouten
+moutig nectar neipa noot noten orval oudbruin pale palm pils pilsen pilsener
+pilsje pilsner pint pinten pintje pitten plons porter proef proeven proever proost
+puree radler recept rijpen rijst roer roeren rogge saaz saison schenk schenken
+schuim schuimer slok slokken smaak smaken spelt spoel spoelen stella stort stout
+stouts tank tanks tap tapkraan tappen tarwe toast ton tonic tonnen toog
+trappe trappist trekken tripel tripels trub vat vatbier vaten vatrijp vedett verzuur
+vullen vuur water weizen wit witbier wort wrang zoet zuren zuur
+
+[marvel]
+agatha ajax alexei ammit ares armor arnim asgard atlas avenger azazel banner
+banshee baron beast billy bishop blade blindal blink blob blood bucky bullseye
+cable cage caliban cap carter cassie castle cloak connors corvus coulson cypher
+daisy daken darwin dazzler deacon deadpool domino doom dopinder dormammu drax druig
+dust echo electro elektra elixir elsa emma everett falcon fandral fang farouk
+fenris fisk fitz flint forge foster frank frost fury galactus gambit gamora
+ghost goose gorgon grimm groot gwen gwenpool hammer hank harkness havok hawkeye
+heimdall hela hellcat hercules hogun hope howard hulk hydra iceman ikaris ironman
+jacques jane janet jarvis jean jessica johnny jubilee kang karen karla karnak
+kate khonshu kitty korg kraven kree laura layla legion lizard logan loki
+lucas luke madame magneto makkari manthing mantis marc marko marvel marvell marvels
+maximoff maximus may medusa melina mephisto miek miles mister mobius mojo morbius
+mutant mutanten mystic mystique nadia namor natasha nebula nick nimrod nova odin
+odinson okoye osborn parker peggy pepper peter phastos phoenix pietro polaris potts
+pride pym quake quill rambeau raven reavers redroom reed rhino ricochet rider
+rio rocket rockets rogue romanoff ronan ross sabra sam scarlet scott sentinel
+sentry sersi shang shangchi sharon shield shuri sif simmons sinister skaar skrull
+skrulls sokovia spidey sprite stark steve steven stinger stone storm strange stryfe
+stryker surge surtur sword talbot talos tandy thanos thena thor tommy tony
+toxin trask triton ultron valkyrie vance varr venom vers vertigo vidal vision
+volstagg vulture wade wakanda wanda warlock warpath wasp wilson wong xavier xmen
+yelena yondu zemo zeus zola
+
+[lord-of-the-rings]
+aardman adelaar anduin angmar anor anorien aragorn arathorn arien arwen aule azog
+baggins balin balrog barad barliman beleg beorn beren beuk beuken bifur bilbo
+bofur bolg bombadil bombur boog boromir bree celeborn cirdan cirith dagor denethor
+dori dorlas draak dwalin dwerg dwergen eed elanor elder elendil elf elfen
+elladan elrohir elrond elros elven emyn ent enten eomer eonwe eowyn erebor
+eregion eriador esgaroth este estel fangorn faramir fili fimbreth folco frodo galenas
+galion gamgee gamling gandalf gelion gelmir gilgalad gimli girion gladden glaurung gloin
+gollem gollum gondolin gondor grima gundabad gwaihir haldir halfling hir hobbit hobbits
+hoorn horde huor hurin irmo isen isildur ithil ithilien kili koning legolas
+lembas lorien luthien mairon mantel manwe marish melian merry mim minas mithril
+moot morannon mordor morgoth morgul moria morwen nain narya nazgul nenya nienna
+nienor nimrodel niniel noldor nori oin olog olorin oost orc orcs orken
+orks orome orophin orthanc pelennor pippin queeste radagast rhun ridder rind ringen
+rivendel rivier rohan rosie ruine ruiter ruiters rumil samwise saruman sauron schat
+schild schim shire silmaril silvan sindar smaug sting stoor stoors stout strider
+telchar teleri theoden thorin thrain thror tilion tinuviel tolkien toren torens trol
+trollen tulkas tuor turin uldor ulmo uruk urukhai uruks vaire valinor vanyar
+varda varen vilya wapen wapens woud yavanna zadel zilver zon zwaard
+
+[star-wars]
+ackbar acklay acolyte adi ahsoka alderaan amidala anakin andor artoo atton aurebesh
+aurra avar bail bane bantha barriss baylan baze bendu beru beskar bespin
+bib binks blaster blasters boba bogan bossk bracca brasso breha brendol burr
+cal canto cassian chirrut chiss chopper clone clones cobb cody crumb dagobah
+dedra dengar din djarin dooku dorian droid droideka droiden droids duro echo
+elite endor ewok ewoks exegol ezra falcon felucia fennec ferrix fett finn
+force fortuna fossa fulcrum galen gerrera gevecht ghost gideon gonk greedo grievous
+grogu gungan han hati hera hondo hoth hutt hux ilum imperial indara
+jabba jabbas jacen jakku jango jannah jarjar jarrus jawa jawas jecki jedha
+jedi jocasta jod juno jyn kamin kamino kanan katan keizer kenobi kessel
+kit klonen knights krennic kruiser kyber kyle kylo lando lars laser lasers
+leia lobot lothal luke luminara lyra mae mando mara marrok maul maz
+merrin moff mon morgan mothma mouse mustafar muun naboo nala nalhutta nexu
+nuna obiwan oola order orders organa osha owen padawan padme pao paz
+pazaak piet piett plagueis plo plokoon poe poggle porg porgs purrgil qimir
+quigon quinlan rancor raxus rebel rebellen rebo ren rex rey ridders rishi
+rogue rose rotta rukh sabacc sabe sabel sabels sabine sarlacc savage saw
+saxon scarif sebulba senaat senator shin shmi sidious sifo sith snoke sol
+solo sorgan star swoop syril talzin tano tarkin tatooine tauntaun tech teemto
+thorn thrawn tipoca torbin traya trooper tusken twilek umbara vader venator ventress
+wampa wars watto wedge windu wookiee wrecker xwing yaddle yavin yoda yord
+ywing zeb zeffo ziro zorii
+
+[futurama]
+adlai agnew agnews alien aliens amy amywong atlas bender bending bezorger blurns
+brain brains brein breinen buggalo calculon canton chamille chanuka chanukah claws conrad
+cop cubert cycloop cyclopen decapod devil doop droid droids dwight eddie elzar
+express fanny fatbot fembot flexo fry fryboy futurama galaxy glurmo golem gorgak
+grunka grunkas guenter gunter gunther heather hedonism hermes hypno igner inez jrrr
+kif koerier kroker kwanzaa larry laser lasers leela leelas leo linda lrrr
+lucy luna lunar mars marsman martian martians mom momco momcorp morbo morris
+munda mutant mutanten mutants ndnd neptunus nibbler nixon omicron oog pakjes pakket
+parasiet pazuzu petunia philip planeet planet planeten pluto poppler popplers raket raketten
+roberto robot robots ruimte sal santa scruffy sean seymour slurm slurms smizmar
+space spice tim toekomst turanga turbot unit venus walt wong worm wormen
+worms yivo zapp zapper zoidberg

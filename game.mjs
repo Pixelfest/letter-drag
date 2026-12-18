@@ -1,13 +1,17 @@
-import { generatePuzzle, generateSeasonalPuzzle, hasAccent, readWords, readDictionary, shuffle } from './puzzle.mjs';
+import { generatePuzzle, minimumWordLength, readCollectionWords, readLevelSections, readWords, readDictionary, shuffle } from './puzzle.mjs';
 import { clues } from './clues.mjs';
 import { collectionPrice, collections, themes, tileStyles, wheelStyles } from './shop.mjs';
 
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map((element) => [element.id, element]));
 const saveKey = 'letterronde-v1';
 const maxBonusWords = 3;
-const levels = ['easy', 'medium', 'hard'];
+const puzzleVersion = 2;
+const levels = [
+  { id: 'easy', name: 'Makkelijk' },
+  { id: 'medium', name: 'Medium' },
+  { id: 'hard', name: 'Moeilijk' },
+];
 const dictionaries = new Map();
-const collectionDictionaries = new Map();
 const styleGroups = [
   { catalog: themes, target: ui.themes, key: 'theme' },
   { catalog: wheelStyles, target: ui.wheelStyles, key: 'wheelStyle' },
@@ -16,6 +20,9 @@ const styleGroups = [
 let profile;
 let audio;
 let bonusWords;
+let collectionWords;
+let collectionBoards;
+let activeGroup;
 let state;
 let selection = [];
 let pointer = null;
@@ -51,12 +58,12 @@ function save() {
 }
 
 function openPuzzle(round, starterEligible = true) {
-  const recentWords = state
+  const recentWords = state?.version === puzzleVersion
     ? [...(state.recentWords ?? []), state.puzzle.words.map(({ word }) => word)].slice(-10)
     : [];
-  const puzzle = generatePuzzle(dictionaries.get(profile.level), round, state?.puzzle.seed, Math.random, recentWords);
-  state = { round, puzzle, solved: [], revealed: [], bonus: [], starterEligible, recentWords };
-  profile.games[profile.level] = state;
+  const puzzle = generatePuzzle(dictionaries.get(activeGroup), round, state?.puzzle.seed, Math.random, recentWords);
+  state = { round, puzzle, version: puzzleVersion, solved: [], revealed: [], bonus: [], starterEligible, recentWords };
+  profile.games[activeGroup] = state;
   save();
   render();
 }
@@ -163,8 +170,9 @@ function render(justSolved, justRevealed) {
   ui.feedback.hidden = !ui.hintPanel.hidden;
   ui.wheel.hidden = complete;
   ui.next.hidden = !complete;
-  ui.next.textContent = state.seasonal ? 'Naar speciale puzzels' : 'Volgende puzzel';
-  ui.status.textContent = complete ? 'Puzzel opgelost!' : '';
+  const endOfCollection = state.seasonal && collectionComplete(activeGroup);
+  ui.next.textContent = endOfCollection ? 'Naar startscherm' : 'Volgende puzzel';
+  ui.status.textContent = complete ? 'Puzzel opgelost!' : minimumWordLength(state.round) === 4 ? 'Minstens 4 letters per woord.' : '';
   if (complete && state.seasonal) {
     ui.status.textContent += ' +1 Hint';
   } else if (complete && state.earnedCoins) {
@@ -227,6 +235,7 @@ function solveWord(word, guessed = false) {
   const complete = state.solved.length === state.puzzle.words.length;
   if (complete) {
     state.earnedCoins = state.seasonal ? 0 : state.round % 5 === 0 ? 6 : 1;
+    if (state.seasonal) profile.collectionProgress[activeGroup].completed.push(state.round);
     profile.points++;
     profile.coins += state.earnedCoins;
   }
@@ -238,7 +247,11 @@ function submit() {
   selection = [];
   drawSelection();
   if (!word || state.solved.length === state.puzzle.words.length) return;
-  if (state.solved.includes(word)) {
+  const minLength = minimumWordLength(state.round);
+  if (word.length < minLength) {
+    ui.status.textContent = `Kies minstens ${minLength} letters.`;
+    playSound([230], 0.025);
+  } else if (state.solved.includes(word)) {
     ui.status.textContent = word + ' heb je al gevonden.';
   } else if (state.puzzle.words.some((entry) => entry.word === word)) {
     const { complete, starterBonus, centerpieceBonus } = solveWord(word, true);
@@ -253,8 +266,8 @@ function submit() {
   } else if (state.bonus.includes(word)) {
     ui.status.textContent = word + ' heb je al als bonuswoord gevonden.';
   } else if (bonusWords.has(word) || (state.seasonal
-    ? collectionDictionaries.get(state.collectionId) ?? dictionaries.get('hard')
-    : dictionaries.get(profile.level)).words.has(word)) {
+    ? collectionWords.get(activeGroup).has(word) || dictionaries.get('hard').words.has(word)
+    : dictionaries.get(activeGroup).words.has(word))) {
     const rewarded = state.bonus.length < maxBonusWords;
     state.bonus.push(word);
     if (rewarded) profile.points++;
@@ -264,7 +277,7 @@ function submit() {
     ui.status.textContent = `Bonuswoord: ${word}!${rewarded ? ' +1 Hint' : ''}`;
     flyReward(Number(rewarded), ui.hint.firstElementChild);
   } else {
-    ui.status.textContent = word.length < 3 ? 'Kies minstens 3 letters.' : word + ' staat niet in de woordenlijst.';
+    ui.status.textContent = word + ' staat niet in de woordenlijst.';
     playSound([230], 0.025);
   }
 }
@@ -502,8 +515,8 @@ ui.claimLetters.addEventListener('click', () => {
 
 ui.next.addEventListener('click', () => {
   if (state.seasonal) {
-    ui.backHome.click();
-    ui.openCollections.click();
+    if (collectionComplete(activeGroup)) ui.backHome.click();
+    else playCollection(collections.find(({ id }) => id === activeGroup));
     return;
   }
   try {
@@ -518,8 +531,14 @@ ui.next.addEventListener('click', () => {
 function renderHome() {
   ui.homePoints.textContent = profile.points;
   ui.homeCoins.textContent = profile.coins;
-  ui.levels.querySelector('[value="' + profile.level + '"]').checked = true;
-  ui.start.textContent = profile.games[profile.level] ? 'Verdergaan' : 'Starten';
+  ui.levels.replaceChildren(...levels.map(({ id, name }) => {
+    const game = profile.games[id];
+    const round = game ? game.round + Number(puzzleComplete(game)) : 1;
+    return puzzleTile(id, name, game ? '◐' : '▷', game ? `Puzzel ${round}` : 'Nog niet begonnen', () => playLevel(id), !collectionBoards);
+  }));
+  const owned = collections.filter(({ id }) => profile.ownedCollections.includes(id));
+  ui.homeCollections.replaceChildren(...owned.map(collectionTile));
+  ui.emptyCollections.hidden = owned.length > 0;
 }
 
 function renderShop() {
@@ -563,86 +582,128 @@ function styleButton({ id, name, cost }, target, key) {
   return button;
 }
 
-function playSeasonal(collection, seed, index) {
-  if (!profile.seasonalGames[seed]) {
-    const puzzle = generateSeasonalPuzzle(collectionDictionaries.get(collection.id), seed, dictionaries.get('easy').words);
-    profile.seasonalGames[seed] = {
-      seasonal: collection.name + ' ' + (index + 1), collectionId: collection.id,
-      puzzle, solved: [], revealed: [], bonus: [], starterEligible: false,
-    };
-    save();
-  }
-  state = profile.seasonalGames[seed];
+function puzzleComplete(game) {
+  return game.solved.length === game.puzzle.words.length;
+}
+
+function collectionComplete(id) {
+  return (profile.collectionProgress[id]?.completed.length ?? 0) === collectionBoards[id].length;
+}
+
+function nextCollectionRound(id) {
+  const completed = profile.collectionProgress[id]?.completed ?? [];
+  return collectionBoards[id].findIndex((_, index) => !completed.includes(index + 1)) + 1;
+}
+
+function puzzleTile(id, name, icon, detail, action, disabled = false) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'puzzle-tile';
+  button.dataset.group = id;
+  button.disabled = disabled;
+  const marker = document.createElement('span');
+  marker.className = 'tile-icon';
+  marker.setAttribute('aria-hidden', 'true');
+  marker.textContent = icon;
+  const text = document.createElement('span');
+  const label = document.createElement('strong');
+  label.textContent = name;
+  const status = document.createElement('small');
+  status.textContent = detail;
+  text.append(label, status);
+  button.append(marker, text);
+  button.addEventListener('click', action);
+  return button;
+}
+
+function collectionTile(collection) {
+  const { id, name } = collection;
+  if (!collectionBoards) return puzzleTile(id, name, '▷', 'Puzzels laden…', () => {}, true);
+  const completed = profile.collectionProgress[id]?.completed.length ?? 0;
+  const total = collectionBoards[id].length;
+  const complete = collectionComplete(id);
+  const started = Boolean(completed || profile.collectionProgress[id]?.current);
+  const tile = puzzleTile(id, name, complete ? '✓' : started ? '◐' : '▷',
+    complete ? `Klaar · ${total}/${total}` : started ? `Bezig · ${completed}/${total}` : `Nog niet begonnen · ${total}`,
+    () => playCollection(collection), complete);
+  tile.classList.toggle('is-complete', complete);
+  return tile;
+}
+
+function showGame() {
   selection = [];
-  render();
-  ui.collectionsDialog.close();
+  ui.homeStatus.textContent = '';
   ui.home.hidden = true;
   ui.game.hidden = false;
   ui.backHome.focus();
 }
 
-function buyPuzzles(seeds, price) {
-  if (profile.coins < price) {
-    ui.collectionsStatus.textContent = `Je hebt nog ${price - profile.coins} Munten nodig.`;
-    return false;
+function playCollection(collection) {
+  const { id, name } = collection;
+  const round = nextCollectionRound(id);
+  if (!round) return;
+  activeGroup = id;
+  const progress = profile.collectionProgress[id] ??= { completed: [] };
+  if (progress.current?.round !== round) {
+    const board = collectionBoards[id][round - 1];
+    progress.current = {
+      round, seasonal: `${name} ${round}/${collectionBoards[id].length}`,
+      puzzle: { ...board, rack: shuffle(board.seed) }, solved: [], revealed: [], bonus: [], starterEligible: false,
+    };
+    save();
   }
-  profile.coins -= price;
-  profile.ownedPuzzles.push(...seeds);
-  save();
-  renderHome();
-  return true;
+  state = progress.current;
+  render();
+  if (ui.collectionsDialog.open) ui.collectionsDialog.close();
+  showGame();
 }
 
-function collectionButton(label, action) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'balance';
-  button.textContent = label;
-  button.addEventListener('click', action);
-  return button;
+function playLevel(id) {
+  try {
+    activeGroup = id;
+    state = profile.games[id];
+    if (!state) {
+      openPuzzle(1);
+    } else if (puzzleComplete(state)) {
+      openPuzzle(state.round + 1);
+    } else if (state.version !== puzzleVersion) {
+      openPuzzle(state.round, state.starterEligible !== false && !state.solved.length);
+    } else {
+      render();
+    }
+    showGame();
+    playSound([330, 440], 0.032);
+  } catch (error) {
+    console.error(error);
+    ui.homeStatus.textContent = 'De puzzel kon niet worden gemaakt. Probeer opnieuw.';
+  }
+}
+
+function buyCollection({ id, name }, price) {
+  if (profile.coins < price) {
+    ui.collectionsStatus.textContent = `Je hebt nog ${price - profile.coins} munten nodig.`;
+    return;
+  }
+  profile.coins -= price;
+  profile.ownedCollections.push(id);
+  delete profile.collectionCredits[id];
+  save();
+  renderHome();
+  renderCollections();
+  ui.collectionsList.querySelector(`[data-group="${id}"]`).focus();
+  ui.collectionsStatus.textContent = `${name} is vrijgespeeld.`;
 }
 
 function renderCollections() {
   ui.collectionsBalance.textContent = `Saldo · ${profile.coins} Munten`;
   ui.collectionsList.replaceChildren(...collections.map((collection) => {
-    const details = document.createElement('details');
-    const summary = document.createElement('summary');
-    summary.textContent = collection.name + ' · ' + collection.seeds.length + ' puzzels';
-    const list = document.createElement('div');
-    list.className = 'shop-list';
-    details.append(summary, list);
-
-    function renderCollection() {
-      const missing = collection.seeds.filter((seed) => !profile.ownedPuzzles.includes(seed));
-      const price = Math.max(0, collectionPrice - (collection.seeds.length - missing.length));
-      list.replaceChildren();
-      if (missing.length) {
-        list.append(collectionButton(price ? `Koop collectie · ${price} ${price === 1 ? 'Munt' : 'Munten'}` : 'Maak collectie compleet', () => {
-          if (!buyPuzzles(missing, price)) return;
-          ui.collectionsStatus.textContent = collection.name + ' is vrijgespeeld.';
-          ui.collectionsBalance.textContent = `Saldo · ${profile.coins} Munten`;
-          renderCollection();
-          list.firstElementChild.focus();
-        }));
-      }
-      collection.seeds.forEach((seed, index) => {
-        const owned = profile.ownedPuzzles.includes(seed);
-        const progress = profile.seasonalGames[seed];
-        const complete = progress && progress.solved.length === progress.puzzle.words.length;
-        const label = complete ? 'Bekijk' : progress ? 'Verdergaan' : owned ? 'Spelen' : 'Koop · 1 Munt';
-        list.append(collectionButton(`Puzzel ${index + 1} · ${label}`, () => {
-          if (!owned && !buyPuzzles([seed], 1)) return;
-          if (!owned) {
-            ui.collectionsBalance.textContent = `Saldo · ${profile.coins} Munten`;
-            renderCollection();
-          }
-          playSeasonal(collection, seed, index);
-        }));
-      });
-    }
-
-    renderCollection();
-    return details;
+    const { id, name } = collection;
+    if (profile.ownedCollections.includes(id)) return collectionTile(collection);
+    const price = collectionPrice - (profile.collectionCredits[id] ?? 0);
+    const count = collectionBoards[id].length;
+    const cost = price === 1 ? '1 munt' : `${price} munten`;
+    const detail = `${count} puzzels · ${price ? `Koop voor ${cost}` : 'Maak set compleet'}`;
+    return puzzleTile(id, name, '◇', detail, () => buyCollection(collection, price));
   }));
 }
 
@@ -658,21 +719,53 @@ ui.openShop.addEventListener('click', () => {
   ui.shopDialog.showModal();
 });
 
-ui.openGuide.addEventListener('click', () => {
+ui.openSettings.addEventListener('click', () => {
   ui.home.hidden = true;
+  ui.settings.hidden = false;
+  ui.resetStatus.textContent = '';
+  ui.closeSettings.focus();
+});
+ui.closeSettings.addEventListener('click', () => {
+  ui.settings.hidden = true;
+  ui.home.hidden = false;
+  ui.openSettings.focus();
+});
+ui.openGuide.addEventListener('click', () => {
+  ui.settings.hidden = true;
   ui.guide.hidden = false;
   ui.closeGuide.focus();
 });
 ui.closeGuide.addEventListener('click', () => {
   ui.guide.hidden = true;
-  ui.home.hidden = false;
+  ui.settings.hidden = false;
   ui.openGuide.focus();
 });
-
-ui.levels.addEventListener('change', (event) => {
-  profile.level = event.target.value;
+ui.openReset.addEventListener('click', () => {
+  const groups = [...levels, ...collections.filter(({ id }) =>
+    profile.ownedCollections.includes(id) || profile.collectionProgress[id])];
+  ui.resetGroup.replaceChildren(
+    new Option('Kies een groep', '', true, true),
+    ...groups.map(({ id, name }) => new Option(name, id)),
+    new Option('Alles resetten', 'all'),
+  );
+  ui.resetGroup.options[0].disabled = true;
+  ui.resetStatus.textContent = '';
+  ui.resetDialog.showModal();
+});
+ui.resetForm.addEventListener('submit', (event) => {
+  if (event.submitter?.value !== 'reset') return;
+  const group = ui.resetGroup.value;
+  if (group === 'all') {
+    profile.games = {};
+    profile.collectionProgress = {};
+  } else {
+    delete profile.games[group];
+    delete profile.collectionProgress[group];
+  }
   save();
   renderHome();
+  ui.resetStatus.textContent = group === 'all' ? 'Alle puzzelvoortgang is gereset.'
+    : `De voortgang van ${ui.resetGroup.selectedOptions[0].textContent} is gereset.`;
 });
 
 ui.backHome.addEventListener('click', () => {
@@ -681,35 +774,9 @@ ui.backHome.addEventListener('click', () => {
   ui.game.hidden = true;
   ui.home.hidden = false;
   renderHome();
-  ui.start.focus();
+  (ui.home.querySelector(`[data-group="${activeGroup}"]:enabled`) ?? ui.openCollections).focus();
 });
 
-ui.start.addEventListener('click', () => {
-  try {
-    state = profile.games[profile.level];
-    if (!state) {
-      openPuzzle(1);
-    } else if (state.puzzle.words.some(({ word }) => hasAccent(word))) {
-      const complete = state.solved.length === state.puzzle.words.length;
-      openPuzzle(state.round + Number(complete), complete || state.solved.length === 0);
-    } else {
-      const bonus = state.bonus.filter((word) => !hasAccent(word));
-      if (bonus.length !== state.bonus.length) {
-        state.bonus = bonus;
-        save();
-      }
-      render();
-    }
-    ui.homeStatus.textContent = '';
-    ui.home.hidden = true;
-    ui.game.hidden = false;
-    ui.backHome.focus();
-    playSound([330, 440], 0.032);
-  } catch (error) {
-    console.error(error);
-    ui.homeStatus.textContent = 'De puzzel kon niet worden gemaakt. Probeer opnieuw.';
-  }
-});
 
 async function loadWordList(path) {
   const response = await fetch(path);
@@ -727,12 +794,24 @@ try {
   profile = {
     points: saved?.points ?? 3,
     coins: saved?.coins ?? 0,
-    level: levels.includes(saved?.level) ? saved.level : 'easy',
     games: saved?.games ?? (saved?.puzzle ? { easy: saved } : {}),
     styles: {},
-    ownedPuzzles: [...new Set(saved?.ownedPuzzles ?? [])],
-    seasonalGames: saved?.seasonalGames ?? {},
+    ownedCollections: saved?.ownedCollections ?? [],
+    collectionCredits: saved?.collectionCredits ?? {},
+    collectionProgress: saved?.collectionProgress ?? {},
   };
+  if (!saved?.ownedCollections) {
+    for (const { id, legacySeeds } of collections) {
+      const purchased = legacySeeds.filter((seed) => saved?.ownedPuzzles?.includes(seed)).length;
+      if (purchased === legacySeeds.length) profile.ownedCollections.push(id);
+      else if (purchased) profile.collectionCredits[id] = Math.min(purchased, collectionPrice);
+      const completed = legacySeeds.flatMap((seed, index) => {
+        const game = saved?.seasonalGames?.[seed];
+        return game && puzzleComplete(game) ? [index + 1] : [];
+      });
+      if (completed.length) profile.collectionProgress[id] = { completed };
+    }
+  }
   for (const { catalog, key } of styleGroups) {
     const previous = saved?.styles?.[key] ?? (key === 'theme' ? { owned: saved?.ownedThemes, active: saved?.theme } : {});
     const owned = catalog.filter(({ id, cost }) => !cost || previous.owned?.includes(id)).map(({ id }) => id);
@@ -741,28 +820,25 @@ try {
     document.documentElement.dataset[key] = active;
   }
   renderHome();
-  const [source, bonusSource] = await Promise.all([
+  const [source, bonusSource, themedSource, boardSource] = await Promise.all([
     loadWordList('./files/Niveaus.txt'),
     loadWordList('./files/Bonuswoorden.txt'),
+    loadWordList('./files/SpecialeWoorden.txt'),
+    loadWordList('./files/SpecialePuzzels.json'),
   ]);
-  const sections = source.split(/^\[(?:A1|A2|B1|B2)\]\s*$/m).slice(1).map((part) => part.trim().split(/\s+/).join('\n'));
-  if (sections.length !== 4 || sections.some((section) => !section)) throw new Error('Ongeldige niveaulijst');
-  levels.forEach((level, index) => {
+  const sections = readLevelSections(source);
+  levels.forEach(({ id }, index) => {
     const end = index + 2;
-    dictionaries.set(level, readDictionary(sections.slice(0, end).join('\n'), index ? sections[end - 1] : ''));
+    dictionaries.set(id, readDictionary(sections.slice(0, end).join('\n'), index ? sections[end - 1] : ''));
   });
-  const fullWordList = sections.join('\n');
-  for (const { id, seeds, words } of collections) {
-    collectionDictionaries.set(id, words
-      ? readDictionary([fullWordList, ...seeds, ...words].join('\n'))
-      : dictionaries.get('hard'));
-  }
   bonusWords = readWords(bonusSource);
-  ui.levels.disabled = false;
-  ui.start.disabled = false;
+  collectionWords = readCollectionWords(themedSource);
+  collectionBoards = JSON.parse(boardSource);
+  renderHome();
   ui.openCollections.disabled = false;
+  ui.openReset.disabled = false;
   ui.homeStatus.textContent = '';
 } catch (error) {
   console.error(error);
-  ui.homeStatus.textContent = 'De woordenlijsten konden niet worden geladen. Vernieuw de pagina om opnieuw te proberen.';
+  ui.homeStatus.textContent = 'De puzzels konden niet worden geladen. Vernieuw de pagina om opnieuw te proberen.';
 }

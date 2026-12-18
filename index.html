@@ -17,30 +17,45 @@
   <body>
     <main id="home" class="home">
       <section class="home-card" aria-labelledby="homeTitle">
-        <img class="home-logo" src="./icons/letterfest.svg" alt="" width="92" height="92">
-        <h1 id="homeTitle">Letterfest</h1>
-        <fieldset class="levels" id="levels" disabled>
-          <legend>Moeilijkheid</legend>
-          <label><input type="radio" name="level" value="easy" checked><span>Makkelijk <small>A1 · A2</small></span></label>
-          <label><input type="radio" name="level" value="medium"><span>Medium <small>A1 · A2 · B1</small></span></label>
-          <label><input type="radio" name="level" value="hard"><span>Moeilijk <small>A1 · A2 · B1 · B2</small></span></label>
-        </fieldset>
-        <button id="start" type="button" class="primary" disabled>Starten</button>
-        <p id="homeStatus" role="status">Woordenlijsten laden…</p>
-        <button id="openGuide" type="button" class="balance">Handleiding</button>
+        <header class="home-brand">
+          <img class="home-logo" src="./icons/letterfest.svg" alt="" width="48" height="48">
+          <h1 id="homeTitle">Letterfest</h1>
+        </header>
+        <div class="wallet home-wallet" aria-label="Saldo">
+          <span class="balance"><i class="hint-icon" aria-hidden="true"></i><span id="homePoints">3</span> Hints</span>
+          <span class="balance"><i class="coin-icon" aria-hidden="true"></i><span id="homeCoins">0</span> Munten</span>
+        </div>
+        <p id="homeStatus" role="status">Puzzels laden…</p>
+        <div class="home-puzzles">
+          <section aria-labelledby="levelsTitle">
+            <h2 id="levelsTitle">Gewone puzzels</h2>
+            <div class="puzzle-tiles" id="levels"></div>
+          </section>
+          <section class="special-block" aria-labelledby="specialTitle">
+            <h2 id="specialTitle">Speciale puzzels</h2>
+            <div class="puzzle-tiles" id="homeCollections"></div>
+            <p id="emptyCollections">Gekochte sets verschijnen hier.</p>
+          </section>
+        </div>
         <div class="home-actions">
-          <div class="wallet home-wallet" aria-label="Saldo">
-            <span class="balance"><i class="hint-icon" aria-hidden="true"></i><span id="homePoints">3</span> Hints</span>
-            <span class="balance"><i class="coin-icon" aria-hidden="true"></i><span id="homeCoins">0</span> Munten</span>
-          </div>
           <button id="openShop" type="button" class="balance">Munten uitgeven</button>
           <button id="openCollections" type="button" class="balance" disabled>Speciale puzzels</button>
+          <button id="openSettings" type="button" class="balance" aria-label="Instellingen" title="Instellingen"><span aria-hidden="true">⚙</span></button>
         </div>
       </section>
-      <footer><a href="./Licenties.md">Licentie</a></footer>
+    </main>
+    <main id="settings" hidden aria-labelledby="settingsTitle">
+      <button id="closeSettings" type="button" class="balance">‹ Startscherm</button>
+      <h1 id="settingsTitle">Instellingen</h1>
+      <div class="settings-actions">
+        <button id="openGuide" type="button" class="balance">Handleiding</button>
+        <a href="./Licenties.md" class="balance">Licentie</a>
+        <button id="openReset" type="button" class="balance" disabled>Reset</button>
+      </div>
+      <p id="resetStatus" role="status"></p>
     </main>
     <main id="guide" hidden aria-labelledby="guideTitle">
-      <button id="closeGuide" type="button" class="balance">‹ Startscherm</button>
+      <button id="closeGuide" type="button" class="balance">‹ Instellingen</button>
       <h1 id="guideTitle">Handleiding</h1>
       <h2>Vegen en woorden invullen</h2>
       <p>Raak een letter aan, veeg zonder los te laten langs de volgende letters en laat los om je woord te controleren.</p>
@@ -50,7 +65,7 @@
       <p>Veeg bijvoorbeeld van K via A naar T. Als KAT in de puzzel hoort, verschijnen de letters in de vakjes en op eventuele kruisingen. Geldige woorden buiten het bord komen bij de bonuswoorden.</p>
       <h2>Munten en Hints verdienen</h2>
       <ul>
-        <li>Een afgeronde puzzel geeft 1 munt en 1 Hint. Elke vijfde ronde geeft 5 extra munten.</li>
+        <li>Een afgeronde gewone puzzel geeft 1 munt en 1 Hint. Elke vijfde gewone ronde geeft 5 extra munten.</li>
         <li>Het <strong class="starter-label">startwoord</strong> kruist meerdere langere woorden. Vind het als eerste en verdien 1 munt.</li>
         <li>Het <strong class="centerpiece-label">centrale woord</strong> staat in elke vijfde ronde en heeft extra kruisingen. Vind het terwijl minstens één kruisletter nog bedekt is en verdien 1 extra munt.</li>
         <li>De eerste drie bonuswoorden leveren elk 1 Hint op.</li>
@@ -61,7 +76,8 @@
         <li><strong>Verdubbelen</strong> begint met één gratis draai per puzzel voor twee vakjes. Na winst kies je tussen invullen en opnieuw draaien voor 1 Hint. Elke draai heeft 50% kans op winst. Bij verlies vervallen de gewonnen vakjes.</li>
         <li><strong>Woord</strong> kost 2 Hints en geeft 1 op 3 kans dat een open woord wordt ingevuld.</li>
       </ul>
-      <p>Met Munten koop je thema’s, letterwielen en tegelstijlen. Bij Speciale puzzels koop je een puzzel voor 1 Munt of een collectie voor 3 Munten. Een afgeronde speciale puzzel levert 1 Hint op.</p>
+      <p>Met Munten koop je thema’s, letterwielen en tegelstijlen. Bij Speciale puzzels koop je een set van tien puzzels voor 3 Munten. Een afgeronde speciale puzzel levert 1 Hint op.</p>
+      <p>Gebruik in elke vierde puzzel woorden van minstens vier letters.</p>
     </main>
     <main id="game" hidden>
       <section class="puzzle" aria-labelledby="puzzle-title">
@@ -136,7 +152,17 @@
       <form method="dialog"><button type="submit" class="close-shop" aria-label="Sluiten" autofocus>×</button></form>
       <p id="collectionsBalance"></p>
       <p id="collectionsStatus" role="status"></p>
-      <div id="collectionsList"></div>
+      <div id="collectionsList" class="puzzle-tiles"></div>
+    </dialog>
+    <dialog id="resetDialog" aria-labelledby="resetTitle">
+      <h2 id="resetTitle">Reset</h2>
+      <p id="resetDescription">Opnieuw beginnen? Reset hier een groep puzzels</p>
+      <form method="dialog" id="resetForm">
+        <label for="resetGroup">Puzzelgroep</label>
+        <select id="resetGroup" required aria-describedby="resetDescription" autofocus></select>
+        <button type="submit" class="primary" value="reset">Resetten</button>
+        <button type="submit" class="close-shop" value="cancel" aria-label="Sluiten" formnovalidate>×</button>
+      </form>
     </dialog>
   </body>
 </html>

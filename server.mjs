@@ -15,6 +15,8 @@ const assets = new Map([
   ['/icons/icon-512.png', ['icons/icon-512.png', 'image/png']],
   ['/files/Niveaus.txt', ['files/Niveaus.txt', 'text/plain']],
   ['/files/Bonuswoorden.txt', ['files/Bonuswoorden.txt', 'text/plain']],
+  ['/files/SpecialeWoorden.txt', ['files/SpecialeWoorden.txt', 'text/plain']],
+  ['/files/SpecialePuzzels.json', ['files/SpecialePuzzels.json', 'application/json']],
   ['/Licenties.md', ['Licenties.md', 'text/plain']],
 ]);
 const port = Number(process.env.LETTERRONDE_PORT ?? 3000);
